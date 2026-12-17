@@ -7,7 +7,7 @@ Wizard: 1 select files, 2 detect format, type and columns, 3 validate structure,
 - Header matching ignores case, spaces and punctuation; a missing mandatory column stops that file.
 - Mandatory (transaction): FID, Date, Start time, Totaliser Start, Totaliser End, Preset Volume. Others warn.
 - Mandatory (alarm): Timestamp, Alarm_Type, Device_MAC.
-- Row status: ok; warning (imported and flagged); rejected, duplicate or conflict (stored in import_errors).
+- Date format is fixed: transaction files use DD/MM/YYYY; alarm files use DD/MM/YYYY HH:mm. Rows with non-matching dates are rejected with a reason; dates are never guessed.
 - Transaction fingerprint: MAC + start datetime + end time + totaliser start + totaliser end. Exclude Sno (reset behaviour unknown).
 - Alarm fingerprint: MAC + timestamp + type + code + source Transaction_ID. Identical events within one minute cannot be told apart; show them as duplicates.
 - Conflict: same MAC + start datetime but different values. Show both, never overwrite.

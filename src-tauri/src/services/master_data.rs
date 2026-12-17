@@ -1,6 +1,6 @@
 use super::audit;
 use crate::error::AppError;
-use chrono::Utc;
+use super::time::now_ist;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -422,30 +422,30 @@ pub async fn create_device(
     })
 }
 
-pub async fn upsert_device(pool: &SqlitePool, mac: &str) -> Result<Device, AppError> {
+pub async fn upsert_device(
+    pool: &SqlitePool,
+    mac: &str,
+) -> Result<Device, AppError> {
     let normalized =
         flexidose_core::mac::normalize_mac(mac).map_err(|e| AppError::Validation(e.to_string()))?;
-    let existing: Option<Device> =
-        sqlx::query_as("SELECT id, mac, name, product_id, is_active FROM devices WHERE mac = ?")
-            .bind(&normalized)
-            .fetch_optional(pool)
-            .await?;
-    if let Some(d) = existing {
-        return Ok(d);
-    }
+    // Use INSERT OR IGNORE so we never need a separate read under a live write transaction.
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO devices (id, mac, is_active) VALUES (?, ?, 1)")
-        .bind(&id)
+    sqlx::query(
+        "INSERT OR IGNORE INTO devices (id, mac, is_active) VALUES (?, ?, 1)",
+    )
+    .bind(&id)
+    .bind(&normalized)
+    .execute(pool)
+    .await?;
+    // Always fetch the canonical row (may have been inserted above or already existed).
+    Ok(
+        sqlx::query_as(
+            "SELECT id, mac, name, product_id, is_active FROM devices WHERE mac = ?",
+        )
         .bind(&normalized)
-        .execute(pool)
-        .await?;
-    Ok(Device {
-        id,
-        mac: normalized,
-        name: None,
-        product_id: None,
-        is_active: true,
-    })
+        .fetch_one(pool)
+        .await?,
+    )
 }
 
 pub async fn update_device(
@@ -583,7 +583,7 @@ pub async fn assign_device(
     device_id: &str,
     bay_id: &str,
 ) -> Result<DeviceAssignment, AppError> {
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
     let mut tx = pool.begin().await?;
 
     // Close any open assignment for this device

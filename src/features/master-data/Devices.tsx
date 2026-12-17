@@ -134,7 +134,7 @@ export default function Devices() {
       {!loading && !error && (
         <>
           {unmappedIds.size > 0 && (
-            <div className="rounded border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm text-amber-800 dark:text-amber-300">
+            <div className="rounded border border-amber-500 bg-amber-100 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm font-medium text-amber-900 dark:text-amber-300">
               ⚠ {unmappedIds.size} unmapped device(s) — assign them to a bay to link transactions.
             </div>
           )}

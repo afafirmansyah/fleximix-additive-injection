@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { api, type UserRow } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
 import { useAuth, ROLE_LABELS } from "@/features/auth/useAuth";
-import { Plus, KeyRound, UserCheck, UserX, Unlock } from "lucide-react";
+import { Plus, KeyRound, UserCheck, UserX, Unlock, Pencil } from "lucide-react";
 
 const ROLE_OPTIONS = [
   { value: "super_admin", label: "Super Admin" },
@@ -17,6 +17,8 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createModal, setCreateModal] = useState(false);
+  const [editModal, setEditModal] = useState<UserRow | null>(null);
+  const [editForm, setEditForm] = useState({ full_name: "", role_id: "operator" });
   const [resetModal, setResetModal] = useState<UserRow | null>(null);
   const [toggleModal, setToggleModal] = useState<UserRow | null>(null);
   const [form, setForm] = useState({ username: "", full_name: "", password: "", role_id: "operator" });
@@ -52,6 +54,17 @@ export default function Users() {
       await api.adminResetPassword(resetModal.id, resetPw);
       showToast("Password reset — user must change on next login", "success");
       setResetModal(null); setResetPw("");
+    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    finally { setSaving(false); }
+  }
+
+  async function saveEdit() {
+    if (!editModal) return;
+    if (!editForm.full_name.trim()) { showToast("Full name is required", "error"); return; }
+    setSaving(true);
+    try {
+      await api.updateUser(editModal.id, editForm.full_name.trim(), editForm.role_id);
+      showToast("User updated", "success"); setEditModal(null); load();
     } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
     finally { setSaving(false); }
   }
@@ -112,6 +125,8 @@ export default function Users() {
                   <td className="px-3 py-2 tabular-nums">{u.failed_attempts}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2 justify-end">
+                      <button onClick={() => { setEditModal(u); setEditForm({ full_name: u.full_name, role_id: u.role_id }); }}
+                        className="text-muted-foreground hover:text-foreground" title="Edit"><Pencil size={14} /></button>
                       <button onClick={() => { setResetModal(u); setResetPw(""); }} className="text-muted-foreground hover:text-foreground" title="Reset password"><KeyRound size={14} /></button>
                       {u.locked_until && <button onClick={() => doUnlock(u)} className="text-muted-foreground hover:text-foreground" title="Unlock"><Unlock size={14} /></button>}
                       {u.id !== session?.user_id && (
@@ -127,6 +142,16 @@ export default function Users() {
           </table>
         </div>
       )}
+
+      {/* Edit user */}
+      <Modal open={!!editModal} onClose={() => setEditModal(null)} title="Edit User" size="sm"
+        footer={<><Button variant="outline" size="sm" onClick={() => setEditModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={saveEdit} loading={saving}>Save</Button></>}>
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">Username: <strong>{editModal?.username}</strong></p>
+          <Input label="Full Name" value={editForm.full_name} onChange={e => setEditForm(f => ({ ...f, full_name: e.target.value }))} autoFocus />
+          <Select label="Role" value={editForm.role_id} onChange={e => setEditForm(f => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
+        </div>
+      </Modal>
 
       {/* Create user */}
       <Modal open={createModal} onClose={() => setCreateModal(false)} title="New User" size="sm"

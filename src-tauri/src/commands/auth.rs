@@ -53,6 +53,17 @@ pub async fn change_password(
 }
 
 #[tauri::command]
+pub async fn update_user(
+    state: State<'_, AppState>,
+    target_user_id: String,
+    full_name: String,
+    role_id: String,
+) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    auth_svc::update_user(&state.pool, &s.user_id, &s.role, &target_user_id, &full_name, &role_id).await
+}
+
+#[tauri::command]
 pub async fn list_users(state: State<'_, AppState>) -> Result<Vec<UserRow>, AppError> {
     state.session.require_role(&["super_admin", "admin"])?;
     auth_svc::list_users(&state.pool).await

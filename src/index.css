@@ -119,14 +119,14 @@
 ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 
-/* ── Flatpickr: restore original custom CSS layout/sizing, override colors ── */
+/* ── Flatpickr: custom theme from flatpickr-custom.css ── */
 
 .flatpickr-calendar {
     font-family: Tahoma, sans-serif !important;
     font-weight: 500 !important;
-    border: 1px solid hsl(var(--border)) !important;
+    border: 1px solid #e2e8f0 !important;
     border-radius: 10px !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
     font-size: 13px !important;
     width: 307.875px !important;
     z-index: 99999 !important;
@@ -153,7 +153,7 @@ span.flatpickr-weekday { flex: 1 !important; }
 
 /* Month navigation */
 .flatpickr-months {
-    background: hsl(var(--muted)) !important;
+    background: linear-gradient(135deg, hsl(var(--muted)) 0%, hsl(var(--muted)) 100%) !important;
     border-bottom: 1px solid hsl(var(--border)) !important;
 }
 
@@ -190,7 +190,7 @@ span.flatpickr-weekday { flex: 1 !important; }
 
 .flatpickr-months .flatpickr-prev-month:hover svg,
 .flatpickr-months .flatpickr-next-month:hover svg {
-    fill: #db0b31 !important;
+    fill: #5aa4d7 !important;
 }
 
 /* Weekday headers */
@@ -232,25 +232,25 @@ span.flatpickr-weekday { flex: 1 !important; }
     background: transparent !important;
 }
 
-/* Today: brand red tint */
+/* Today: teal tint (from flatpickr-custom.css) */
 .flatpickr-calendar .flatpickr-day.today {
-    background: rgba(219, 11, 49, 0.10) !important;
-    color: #db0b31 !important;
+    background: #ccfbf1 !important;
+    color: #0f766e !important;
     font-weight: 700 !important;
 }
 .flatpickr-calendar .flatpickr-day.today:hover {
-    background: rgba(219, 11, 49, 0.20) !important;
-    color: #db0b31 !important;
+    background: #46c1ad !important;
+    color: #fff !important;
 }
 
-/* Selected: brand red */
+/* Selected: blue-teal gradient */
 .flatpickr-calendar .flatpickr-day.selected,
 .flatpickr-calendar .flatpickr-day.selected:hover,
 .flatpickr-calendar .flatpickr-day.selected:focus {
-    background: #db0b31 !important;
+    background: linear-gradient(135deg, #5aa4d7 0%, #46c1ad 100%) !important;
     color: #fff !important;
     font-weight: 700 !important;
-    box-shadow: 0 2px 8px rgba(219, 11, 49, 0.40) !important;
+    box-shadow: 0 2px 8px rgba(90, 164, 215, 0.4) !important;
     border: none !important;
 }
 
@@ -258,7 +258,7 @@ span.flatpickr-weekday { flex: 1 !important; }
 .flatpickr-calendar .flatpickr-day.startRange,
 .flatpickr-calendar .flatpickr-day.startRange:hover,
 .flatpickr-calendar .flatpickr-day.startRange:focus {
-    background: #db0b31 !important;
+    background: linear-gradient(135deg, #5aa4d7 0%, #4a9ecc 100%) !important;
     color: #fff !important;
     font-weight: 700 !important;
     border-radius: 6px 0 0 6px !important;
@@ -270,7 +270,7 @@ span.flatpickr-weekday { flex: 1 !important; }
 .flatpickr-calendar .flatpickr-day.endRange,
 .flatpickr-calendar .flatpickr-day.endRange:hover,
 .flatpickr-calendar .flatpickr-day.endRange:focus {
-    background: #b80929 !important;
+    background: linear-gradient(135deg, #3db8a4 0%, #46c1ad 100%) !important;
     color: #fff !important;
     font-weight: 700 !important;
     border-radius: 0 6px 6px 0 !important;
@@ -280,18 +280,19 @@ span.flatpickr-weekday { flex: 1 !important; }
 
 .flatpickr-calendar .flatpickr-day.startRange.endRange {
     border-radius: 6px !important;
-    background: #db0b31 !important;
+    background: linear-gradient(135deg, #5aa4d7 0%, #46c1ad 100%) !important;
 }
 
 /* Range: in-between */
 .flatpickr-calendar .flatpickr-day.inRange {
-    background: rgba(219, 11, 49, 0.08) !important;
-    color: hsl(var(--foreground)) !important;
+    background: #dbeafe !important;
+    color: #1e3a5f !important;
     border-radius: 0 !important;
-    box-shadow: -5px 0 0 rgba(219,11,49,0.08), 5px 0 0 rgba(219,11,49,0.08) !important;
+    box-shadow: -5px 0 0 #dbeafe, 5px 0 0 #dbeafe !important;
     border: none !important;
 }
 .flatpickr-calendar .flatpickr-day.inRange:hover {
-    background: rgba(219, 11, 49, 0.14) !important;
-    box-shadow: -5px 0 0 rgba(219,11,49,0.14), 5px 0 0 rgba(219,11,49,0.14) !important;
+    background: #bfdbfe !important;
+    color: #1e3a5f !important;
+    box-shadow: -5px 0 0 #bfdbfe, 5px 0 0 #bfdbfe !important;
 }

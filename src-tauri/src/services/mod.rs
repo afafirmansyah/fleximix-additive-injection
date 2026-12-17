@@ -6,4 +6,5 @@ pub mod dashboard;
 pub mod import;
 pub mod master_data;
 pub mod reports;
+pub mod time;
 pub mod transactions;

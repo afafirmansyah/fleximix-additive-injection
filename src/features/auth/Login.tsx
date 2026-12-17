@@ -56,7 +56,7 @@ export default function Login() {
         </div>
         <div>
           <h1 className="text-white text-3xl font-bold leading-tight mb-3">
-            FlexiMix<br />Transaction Manager
+            FlexiMix Enterprise Suite
           </h1>
           <p className="text-white/70 text-sm leading-relaxed">
             Offline additive dosing transaction management and reporting system.

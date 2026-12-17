@@ -2,17 +2,6 @@ use crate::error::CoreError;
 use crate::mac::normalize_mac;
 use serde::{Deserialize, Serialize};
 
-/// Date order setting for import (per-import, never guessed silently).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum DateOrder {
-    /// MM/DD/YYYY
-    #[default]
-    Mdy,
-    /// DD/MM/YYYY
-    Dmy,
-}
-
 /// A parsed transaction row (all raw text preserved).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParsedTransaction {
@@ -60,10 +49,10 @@ pub enum RowResult<T> {
 }
 
 /// Parse a single transaction CSV row (fields as text).
+/// Date format is fixed: DD/MM/YYYY.
 pub fn parse_transaction_row(
     fields: &[&str],
     headers: &[String],
-    date_order: DateOrder,
     row_num: usize,
 ) -> RowResult<ParsedTransaction> {
     let raw_row = fields.join(",");
@@ -105,7 +94,7 @@ pub fn parse_transaction_row(
             warnings.push(CoreError::ExcelOverflow.to_string());
             None
         }
-        Some(d) => match parse_date(d, date_order) {
+        Some(d) => match parse_date_dmy(d) {
             Ok(iso) => Some(iso),
             Err(e) => {
                 return RowResult::Rejected {
@@ -345,41 +334,29 @@ fn is_scientific(s: &str) -> bool {
     s.contains('E') || s.contains('e')
 }
 
-/// Parse date string to ISO-8601 date (YYYY-MM-DD).
-pub fn parse_date(s: &str, order: DateOrder) -> Result<String, CoreError> {
+/// Parse DD/MM/YYYY date string to ISO-8601 (YYYY-MM-DD).
+fn parse_date_dmy(s: &str) -> Result<String, CoreError> {
     let parts: Vec<&str> = s.split('/').collect();
     if parts.len() != 3 {
         return Err(CoreError::InvalidDate(s.to_string()));
     }
-    let (month, day, year) = match order {
-        DateOrder::Mdy => (parts[0], parts[1], parts[2]),
-        DateOrder::Dmy => (parts[1], parts[0], parts[2]),
-    };
-    let m: u32 = month
-        .trim()
-        .parse()
-        .map_err(|_| CoreError::InvalidDate(s.to_string()))?;
-    let d: u32 = day
-        .trim()
-        .parse()
-        .map_err(|_| CoreError::InvalidDate(s.to_string()))?;
-    let y: i32 = year
-        .trim()
-        .parse()
-        .map_err(|_| CoreError::InvalidDate(s.to_string()))?;
+    let d: u32 = parts[0].trim().parse().map_err(|_| CoreError::InvalidDate(s.to_string()))?;
+    let m: u32 = parts[1].trim().parse().map_err(|_| CoreError::InvalidDate(s.to_string()))?;
+    let y: i32 = parts[2].trim().parse().map_err(|_| CoreError::InvalidDate(s.to_string()))?;
     if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
         return Err(CoreError::InvalidDate(s.to_string()));
     }
     Ok(format!("{y:04}-{m:02}-{d:02}"))
 }
 
-/// Parse "MM/DD/YYYY HH:MM" or "MM/DD/YYYY HH:MM:SS" to ISO-8601 local datetime.
+/// Parse "DD/MM/YYYY HH:MM" or "DD/MM/YYYY HH:MM:SS" to ISO-8601 local datetime.
+/// Alarm timestamps use DD/MM/YYYY format.
 fn parse_datetime(s: &str) -> Result<String, CoreError> {
     let parts: Vec<&str> = s.splitn(2, ' ').collect();
     if parts.len() != 2 {
         return Err(CoreError::InvalidDate(s.to_string()));
     }
-    let date = parse_date(parts[0], DateOrder::Mdy)?;
+    let date = parse_date_dmy(parts[0])?;
     let time = parts[1].trim();
     // Validate time components
     let tparts: Vec<&str> = time.split(':').collect();
@@ -409,181 +386,51 @@ fn parse_datetime(s: &str) -> Result<String, CoreError> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_parse_date_mdy() {
-        assert_eq!(
-            parse_date("12/15/2026", DateOrder::Mdy).unwrap(),
-            "2026-12-15"
-        );
+    fn tx_headers() -> Vec<String> {
+        vec!["Sno.","FID","Date","Start time","End Time","Totaliser Start","Totaliser End","Preset Volume","TT Comp","Start Epoch","End Epoch","PPM"]
+            .into_iter().map(String::from).collect()
+    }
+    fn alarm_headers() -> Vec<String> {
+        vec!["Transaction_ID","Timestamp","Alarm_Type","Alarm_Code","Alarm_Description","Device_MAC"]
+            .into_iter().map(String::from).collect()
     }
 
     #[test]
     fn test_parse_date_dmy() {
-        assert_eq!(
-            parse_date("15/12/2026", DateOrder::Dmy).unwrap(),
-            "2026-12-15"
-        );
+        assert_eq!(parse_date_dmy("15/12/2026").unwrap(), "2026-12-15");
     }
 
     #[test]
     fn test_excel_overflow_rejected() {
-        let headers: Vec<String> = vec![
-            "Sno.",
-            "FID",
-            "Date",
-            "Start time",
-            "End Time",
-            "Totaliser Start",
-            "Totaliser End",
-            "Preset Volume",
-            "TT Comp",
-            "Start Epoch",
-            "End Epoch",
-            "PPM",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-        let fields = vec![
-            "3",
-            "AA:BB:CC:DD:EE:FF",
-            "########",
-            "10:00:00",
-            "10:00:10",
-            "500",
-            "600",
-            "100",
-            "100",
-            "1.8E+09",
-            "1.8E+09",
-            "100",
-        ];
-        let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, 3);
-        assert!(matches!(result, RowResult::Rejected { .. }));
+        let fields = vec!["3","AA:BB:CC:DD:EE:FF","########","10:00:00","10:00:10","500","600","100","100","1.8E+09","1.8E+09","100"];
+        assert!(matches!(parse_transaction_row(&fields, &tx_headers(), 3), RowResult::Rejected { .. }));
     }
 
     #[test]
     fn test_missing_totaliser_end_rejected() {
-        let headers: Vec<String> = vec![
-            "Sno.",
-            "FID",
-            "Date",
-            "Start time",
-            "End Time",
-            "Totaliser Start",
-            "Totaliser End",
-            "Preset Volume",
-            "TT Comp",
-            "Start Epoch",
-            "End Epoch",
-            "PPM",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-        let fields = vec![
-            "4",
-            "AA:BB:CC:DD:EE:FF",
-            "12/16/2026",
-            "10:30:00",
-            "10:30:10",
-            "600",
-            "",
-            "100",
-            "100",
-            "1.8E+09",
-            "1.8E+09",
-            "100",
-        ];
-        let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, 4);
-        assert!(matches!(result, RowResult::Rejected { .. }));
+        // DD/MM/YYYY: 16/12/2026 = Dec 16
+        let fields = vec!["4","AA:BB:CC:DD:EE:FF","16/12/2026","10:30:00","10:30:10","600","","100","100","1.8E+09","1.8E+09","100"];
+        assert!(matches!(parse_transaction_row(&fields, &tx_headers(), 4), RowResult::Rejected { .. }));
     }
 
     #[test]
     fn test_epoch_scientific_warns() {
-        let headers: Vec<String> = vec![
-            "Sno.",
-            "FID",
-            "Date",
-            "Start time",
-            "End Time",
-            "Totaliser Start",
-            "Totaliser End",
-            "Preset Volume",
-            "TT Comp",
-            "Start Epoch",
-            "End Epoch",
-            "PPM",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-        let fields = vec![
-            "4",
-            "90:E5:B1:D8:1A:D4",
-            "12/15/2026",
-            "11:59:40",
-            "11:59:43",
-            "4838457",
-            "4838524",
-            "100",
-            "67",
-            "1.8E+09",
-            "1.8E+09",
-            "100",
-        ];
-        let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, 1);
-        assert!(matches!(result, RowResult::Warning { .. }));
+        // DD/MM/YYYY: 15/12/2026 = Dec 15
+        let fields = vec!["4","90:E5:B1:D8:1A:D4","15/12/2026","11:59:40","11:59:43","4838457","4838524","100","67","1.8E+09","1.8E+09","100"];
+        assert!(matches!(parse_transaction_row(&fields, &tx_headers(), 1), RowResult::Warning { .. }));
     }
 
     #[test]
     fn test_alarm_invalid_time_rejected() {
-        let headers: Vec<String> = vec![
-            "Transaction_ID",
-            "Timestamp",
-            "Alarm_Type",
-            "Alarm_Code",
-            "Alarm_Description",
-            "Device_MAC",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-        // 25:00 is invalid hour
-        let fields = vec![
-            "19",
-            "12/16/2026 25:00",
-            "Additive A Alarm",
-            "4",
-            "Leak",
-            "F4:12:FA:ED:54:4C",
-        ];
-        let result = parse_alarm_row(&fields, &headers, 2);
-        assert!(matches!(result, RowResult::Rejected { .. }));
+        // DD/MM/YYYY HH:mm: hour 25 is invalid
+        let fields = vec!["19","13/12/2026 25:09","Additive A Alarm","4","Leak","F4:12:FA:ED:54:4C"];
+        assert!(matches!(parse_alarm_row(&fields, &alarm_headers(), 2), RowResult::Rejected { .. }));
     }
 
     #[test]
     fn test_alarm_valid() {
-        let headers: Vec<String> = vec![
-            "Transaction_ID",
-            "Timestamp",
-            "Alarm_Type",
-            "Alarm_Code",
-            "Alarm_Description",
-            "Device_MAC",
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect();
-        let fields = vec![
-            "18",
-            "12/15/2026 13:09",
-            "Additive A Alarm",
-            "4",
-            "Leak",
-            "90:E5:B1:D8:1A:D4",
-        ];
-        let result = parse_alarm_row(&fields, &headers, 1);
-        assert!(matches!(result, RowResult::Ok(_)));
+        // DD/MM/YYYY HH:mm: 12/12/2026 = Dec 12
+        let fields = vec!["18","12/12/2026 13:09","Additive A Alarm","4","Leak","90:E5:B1:D8:1A:D4"];
+        assert!(matches!(parse_alarm_row(&fields, &alarm_headers(), 1), RowResult::Ok(_)));
     }
 }

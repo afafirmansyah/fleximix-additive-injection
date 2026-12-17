@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { api, type DashboardKpis, type DailyChartRow, type DashboardFilter } from "@/lib/api";
 import { KpiCard, LoadingState, ErrorState } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
+import { todayIST, mtdStart } from "@/lib/utils";
 import {
   ArrowLeftRight, Bell, AlertTriangle, Cpu, MapPin, Layers,
   Upload, Activity,
@@ -20,8 +21,8 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<DashboardFilter>({
     ...EMPTY_FILTER,
-    date_from: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10),
-    date_to: new Date().toISOString().slice(0, 10),
+    date_from: mtdStart(),
+    date_to: todayIST(),
   });
 
   const load = useCallback(async () => {

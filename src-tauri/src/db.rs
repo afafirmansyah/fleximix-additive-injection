@@ -5,7 +5,8 @@ use std::path::Path;
 pub async fn create_pool(db_path: &Path) -> Result<SqlitePool, AppError> {
     let url = format!("sqlite://{}?mode=rwc", db_path.to_string_lossy());
     let pool = SqlitePoolOptions::new()
-        .max_connections(5)
+        .max_connections(4)
+        .acquire_timeout(std::time::Duration::from_secs(30))
         .connect(&url)
         .await?;
 

@@ -2,13 +2,13 @@ use argon2::{
     password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
     Argon2,
 };
-use chrono::Utc;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use super::audit;
+use super::time::now_ist;
 use crate::error::AppError;
 use crate::session::Session;
 
@@ -45,7 +45,7 @@ pub async fn seed_default_user(pool: &SqlitePool) -> Result<(), AppError> {
 
     let password_hash = hash_password(DEFAULT_PASSWORD)?;
     let user_id = Uuid::new_v4().to_string();
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
 
     let mut tx = pool.begin().await?;
     sqlx::query(
@@ -117,7 +117,7 @@ pub async fn login(pool: &SqlitePool, username: &str, password: &str) -> Result<
     if let Some(ref locked) = locked_until {
         let locked_dt = chrono::DateTime::parse_from_rfc3339(locked)
             .map_err(|_| AppError::Internal("Invalid locked_until format".into()))?;
-        if Utc::now() < locked_dt {
+        if chrono::Utc::now() < locked_dt {
             return Err(AppError::Locked(locked.clone()));
         }
     }
@@ -133,7 +133,7 @@ pub async fn login(pool: &SqlitePool, username: &str, password: &str) -> Result<
     {
         let new_attempts = failed_attempts + 1;
         let new_locked = if new_attempts >= MAX_ATTEMPTS {
-            let until = Utc::now() + chrono::Duration::minutes(LOCKOUT_MINUTES);
+            let until = chrono::Utc::now() + chrono::Duration::minutes(LOCKOUT_MINUTES);
             Some(until.to_rfc3339())
         } else {
             None
@@ -216,7 +216,7 @@ pub async fn change_password(
     }
 
     let new_hash = hash_password(new_password)?;
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
     sqlx::query(
         "UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?",
     )
@@ -264,7 +264,7 @@ pub async fn admin_reset_password(
     }
 
     let new_hash = hash_password(new_password)?;
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
     sqlx::query(
         "UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = ? WHERE id = ?",
     )
@@ -312,7 +312,7 @@ pub async fn create_user(
 
     let password_hash = hash_password(password)?;
     let user_id = Uuid::new_v4().to_string();
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
 
     let mut tx = pool.begin().await?;
     sqlx::query(
@@ -361,6 +361,41 @@ pub async fn create_user(
     })
 }
 
+pub async fn update_user(
+    pool: &SqlitePool,
+    actor_id: &str,
+    actor_role: &str,
+    target_user_id: &str,
+    full_name: &str,
+    role_id: &str,
+) -> Result<(), AppError> {
+    if full_name.trim().is_empty() {
+        return Err(AppError::Validation("Full name is required".into()));
+    }
+    let valid_roles = ["super_admin", "admin", "operator", "viewer"];
+    if !valid_roles.contains(&role_id) {
+        return Err(AppError::Validation(format!("Invalid role: {role_id}")));
+    }
+    // Only super_admin can assign super_admin role
+    if role_id == "super_admin" && actor_role != "super_admin" {
+        return Err(AppError::Forbidden);
+    }
+    let now = now_ist();
+    sqlx::query("UPDATE users SET full_name = ?, updated_at = ? WHERE id = ?")
+        .bind(full_name.trim())
+        .bind(&now)
+        .bind(target_user_id)
+        .execute(pool)
+        .await?;
+    sqlx::query("UPDATE user_roles SET role_id = ? WHERE user_id = ?")
+        .bind(role_id)
+        .bind(target_user_id)
+        .execute(pool)
+        .await?;
+    audit::log(pool, Some(actor_id), "update_user", Some("users"), Some(target_user_id), None, None).await?;
+    Ok(())
+}
+
 pub async fn list_users(pool: &SqlitePool) -> Result<Vec<UserRow>, AppError> {
     Ok(sqlx::query_as(
         "SELECT u.id, u.username, u.full_name, ur.role_id,
@@ -380,7 +415,7 @@ pub async fn set_user_active(
     target_user_id: &str,
     active: bool,
 ) -> Result<(), AppError> {
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
     sqlx::query("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?")
         .bind(active as i64)
         .bind(&now)
@@ -409,7 +444,7 @@ pub async fn unlock_user(
     actor_id: &str,
     target_user_id: &str,
 ) -> Result<(), AppError> {
-    let now = Utc::now().to_rfc3339();
+    let now = now_ist();
     sqlx::query(
         "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",
     )

@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod import_integration {
     use flexidose_core::fingerprint::{alarm_fingerprint, transaction_fingerprint};
-    use flexidose_core::parser::{parse_alarm_row, parse_transaction_row, DateOrder, RowResult};
+    use flexidose_core::parser::{parse_alarm_row, parse_transaction_row, RowResult};
 
     fn tx_headers() -> Vec<String> {
         vec![
@@ -59,7 +59,7 @@ mod import_integration {
 
         for (i, line) in rows.iter().enumerate() {
             let fields: Vec<&str> = line.split(',').collect();
-            let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, i + 2);
+            let result = parse_transaction_row(&fields, &headers, i + 2);
             match result {
                 RowResult::Ok(row) => {
                     let fp = transaction_fingerprint(&row);
@@ -139,7 +139,7 @@ mod import_integration {
         // First pass
         for (i, line) in lines.clone().enumerate() {
             let fields: Vec<&str> = line.split(',').collect();
-            let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, i + 2);
+            let result = parse_transaction_row(&fields, &headers, i + 2);
             match result {
                 RowResult::Ok(row) | RowResult::Warning { row, .. } => {
                     let fp = transaction_fingerprint(&row);
@@ -153,7 +153,7 @@ mod import_integration {
         // Second pass - all should be duplicates
         for (i, line) in lines.enumerate() {
             let fields: Vec<&str> = line.split(',').collect();
-            let result = parse_transaction_row(&fields, &headers, DateOrder::Mdy, i + 2);
+            let result = parse_transaction_row(&fields, &headers, i + 2);
             match result {
                 RowResult::Ok(row) | RowResult::Warning { row, .. } => {
                     let fp = transaction_fingerprint(&row);
@@ -206,7 +206,7 @@ mod import_integration {
         let headers = alarm_headers();
         let row1 = vec![
             "18",
-            "12/15/2026 13:09",
+            "15/12/2026 13:09",
             "Additive A Alarm",
             "4",
             "Leak",
@@ -214,7 +214,7 @@ mod import_integration {
         ];
         let row2 = vec![
             "19",
-            "12/16/2026 13:09",
+            "16/12/2026 13:09",
             "Additive A Alarm",
             "4",
             "Leak",

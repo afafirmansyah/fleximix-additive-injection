@@ -1,5 +1,5 @@
 use crate::error::AppError;
-use chrono::Utc;
+use super::time::now_ist;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -13,7 +13,7 @@ pub async fn log(
     after_json: Option<&str>,
 ) -> Result<(), AppError> {
     let id = Uuid::new_v4().to_string();
-    let at = Utc::now().to_rfc3339();
+    let at = now_ist();
     sqlx::query(
         "INSERT INTO audit_logs (id, at, user_id, action, entity, entity_id, before_json, after_json)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)"

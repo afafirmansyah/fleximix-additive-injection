@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Bay, type Site } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
+import MultiSelect from "@/components/MultiSelect";
 import { Plus, Pencil, PowerOff, RefreshCw, Trash2 } from "lucide-react";
 
 export default function Bays() {
   const [bays, setBays] = useState<Bay[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
-  const [siteFilter, setSiteFilter] = useState("");
+  const [siteFilters, setSiteFilters] = useState<string[]>([]);
   const [showInactive, setShowInactive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,11 +23,11 @@ export default function Bays() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const [b, s] = await Promise.all([api.listBays(siteFilter || undefined), api.listSites()]);
+      const [b, s] = await Promise.all([api.listBays(), api.listSites()]);
       setBays(b); setSites(s);
     } catch (e: unknown) { setError((e as { message?: string }).message ?? "Failed to load"); }
     finally { setLoading(false); }
-  }, [siteFilter]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -74,7 +75,8 @@ export default function Bays() {
   }
 
   const siteMap = Object.fromEntries(sites.map(s => [s.id, s.name]));
-  const visible = showInactive ? bays : bays.filter(b => b.is_active);
+  const visible = (showInactive ? bays : bays.filter(b => b.is_active))
+    .filter(b => siteFilters.length === 0 || siteFilters.includes(b.site_id));
 
   return (
     <div className="p-6 space-y-4">
@@ -90,12 +92,14 @@ export default function Bays() {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <select value={siteFilter} onChange={e => setSiteFilter(e.target.value)}
-          className="h-8 rounded border border-input bg-background text-foreground px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring">
-          <option value="">All Sites</option>
-          {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+      <div className="flex gap-2 items-center">
+        <MultiSelect
+          label=""
+          options={sites.map(s => ({ value: s.id, label: s.name }))}
+          selected={siteFilters}
+          onChange={setSiteFilters}
+          placeholder="All Sites"
+        />
       </div>
 
       {loading && <LoadingState />}

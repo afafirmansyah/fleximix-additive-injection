@@ -3,10 +3,11 @@ import { api, type AlarmRow, type AlarmFilter, type AlarmPage, type Site, type D
 import { LoadingState, ErrorState, EmptyState, Pagination, SeverityBadge } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
 import MultiSelect from "@/components/MultiSelect";
+import { todayIST, mtdStart } from "@/lib/utils";
 import { Search, X } from "lucide-react";
 
 const DEFAULT_FILTER: AlarmFilter = {
-  date_from: null, date_to: null,
+  date_from: mtdStart(), date_to: todayIST(),
   site_ids: null, device_ids: null, severities: null,
   page: 1, page_size: 50,
 };
@@ -121,7 +122,7 @@ export default function Alarms() {
               )}
               {!loading && data?.rows.map((row: AlarmRow) => (
                 <tr key={row.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-1.5 whitespace-nowrap text-xs text-foreground">{row.alarm_at}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap text-xs text-foreground">{row.alarm_at.slice(0, 16).replace('T', ' ')}</td>
                   <td className="px-3 py-1.5 text-foreground">{row.alarm_type}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{row.alarm_code ?? "—"}</td>
                   <td className="px-3 py-1.5 text-foreground">{row.description ?? "—"}</td>

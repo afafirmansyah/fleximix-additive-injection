@@ -1,31 +1,40 @@
 import { useState, useEffect, useCallback } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type ImportSummary, type ImportBatch, type ImportError, type ParserSettings } from "@/lib/api";
-import { LoadingState, EmptyState, Badge, Modal, Button, showToast } from "@/components/ui";
+import { LoadingState, EmptyState, Badge, Modal, Button, Pagination, showToast } from "@/components/ui";
 import { Upload, FileText, CheckCircle, AlertTriangle, XCircle, ChevronRight } from "lucide-react";
 
 type Step = "select" | "settings" | "importing" | "summary";
+const PAGE_SIZE = 10;
 
 export default function Imports() {
   const [step, setStep] = useState<Step>("select");
   const [filePath, setFilePath] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>("");
-  const [settings, setSettings] = useState<ParserSettings>({ date_order: "mdy", kind: "transaction" });
+  const [settings, setSettings] = useState<ParserSettings>({ kind: "transaction" });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [errors, setErrors] = useState<ImportError[]>([]);
   const [showErrors, setShowErrors] = useState(false);
   const [batches, setBatches] = useState<ImportBatch[]>([]);
   const [batchLoading, setBatchLoading] = useState(true);
+  const [batchPage, setBatchPage] = useState(1);
+  const [batchTotal, setBatchTotal] = useState(0);
   const [importError, setImportError] = useState<string | null>(null);
 
-  const loadBatches = useCallback(async () => {
+  const loadBatches = useCallback(async (page: number) => {
     setBatchLoading(true);
-    try { setBatches(await api.listImportBatches(1, 20)); }
-    catch { /* ignore */ }
+    try {
+      const rows = await api.listImportBatches(page, PAGE_SIZE);
+      setBatches(rows);
+      // Estimate total: if full page returned there may be more
+      setBatchTotal(rows.length < PAGE_SIZE
+        ? (page - 1) * PAGE_SIZE + rows.length
+        : page * PAGE_SIZE + 1);
+    } catch { /* ignore */ }
     finally { setBatchLoading(false); }
   }, []);
 
-  useEffect(() => { loadBatches(); }, [loadBatches]);
+  useEffect(() => { loadBatches(batchPage); }, [loadBatches, batchPage]);
 
   async function pickFile() {
     const selected = await open({
@@ -34,7 +43,7 @@ export default function Imports() {
     });
     if (!selected || typeof selected !== "string") return;
     setFilePath(selected);
-    setFileName(selected.split(/[\\/]/).pop() ?? selected);
+    setFileName(selected.split(/[\\\/]/).pop() ?? selected);
     setStep("settings");
   }
 
@@ -50,7 +59,8 @@ export default function Imports() {
         setErrors(errs);
       }
       setStep("summary");
-      loadBatches();
+      setBatchPage(1);
+      loadBatches(1);
       showToast(`Imported ${result.imported_rows} rows from ${fileName}`, "success");
     } catch (e: unknown) {
       const msg = (e as { message?: string }).message ?? "Import failed";
@@ -92,7 +102,7 @@ export default function Imports() {
             <div className="text-center">
               <p className="font-medium">Select a file to import</p>
               <p className="text-xs text-muted-foreground mt-1">Accepts .csv, .xlsx, .xls from FlexiMix devices</p>
-              <p className="text-xs text-amber-600 mt-1">⚠ Do not open device files in Excel before importing</p>
+              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">⚠ Do not open device files in Excel before importing</p>
             </div>
             <Button onClick={pickFile}><Upload size={14} /> Choose File</Button>
           </div>
@@ -106,7 +116,7 @@ export default function Imports() {
               <span className="font-medium truncate">{fileName}</span>
             </div>
             {importError && (
-              <div className="rounded border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{importError}</div>
+              <div className="rounded border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300">{importError}</div>
             )}
             <div className="space-y-1">
               <label className="text-xs font-medium">File type</label>
@@ -116,15 +126,7 @@ export default function Imports() {
                 <option value="alarm">Alarm file</option>
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Date order</label>
-              <select value={settings.date_order} onChange={e => setSettings(s => ({ ...s, date_order: e.target.value as "mdy" | "dmy" }))}
-                className="w-full h-9 rounded border border-input bg-background px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                <option value="mdy">MM/DD/YYYY (default)</option>
-                <option value="dmy">DD/MM/YYYY</option>
-              </select>
-              <p className="text-xs text-muted-foreground">Check the date format in your file before importing.</p>
-            </div>
+            <p className="text-xs text-muted-foreground">Date format: DD/MM/YYYY (alarm: DD/MM/YYYY HH:mm). Rows with non-matching dates are rejected.</p>
             <div className="flex gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={reset}>Back</Button>
               <Button size="sm" onClick={runImport}>Import File</Button>
@@ -143,7 +145,7 @@ export default function Imports() {
         {/* Step: Summary */}
         {step === "summary" && summary && (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-green-600">
+            <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
               <CheckCircle size={18} />
               <span className="font-medium">Import complete</span>
             </div>
@@ -193,7 +195,7 @@ export default function Imports() {
               )}
               {!batchLoading && batches.map(b => (
                 <tr key={b.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-1.5 text-xs">{b.created_at.slice(0, 19).replace("T", " ")}</td>
+                  <td className="px-3 py-1.5 text-xs">{b.created_at.slice(0, 16).replace("T", " ")}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{b.created_by}</td>
                   <td className="px-3 py-1.5">{b.file_count}</td>
                   <td className="px-3 py-1.5 tabular-nums">{b.total_imported.toLocaleString()}</td>
@@ -201,6 +203,12 @@ export default function Imports() {
               ))}
             </tbody>
           </table>
+          {batchTotal > PAGE_SIZE && (
+            <div className="px-3 py-2 border-t border-border">
+              <Pagination page={batchPage} pageSize={PAGE_SIZE} total={batchTotal}
+                onPage={p => setBatchPage(p)} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -221,9 +229,9 @@ export default function Imports() {
                 <tr key={err.id}>
                   <td className="px-2 py-1">{err.row_number}</td>
                   <td className="px-2 py-1">
-                    {err.severity === "error" && <span className="text-red-600 flex items-center gap-1"><XCircle size={11} />Error</span>}
-                    {err.severity === "warning" && <span className="text-amber-600 flex items-center gap-1"><AlertTriangle size={11} />Warning</span>}
-                    {err.severity === "duplicate" && <span className="text-blue-600">Duplicate</span>}
+                    {err.severity === "error" && <span className="text-red-700 dark:text-red-400 flex items-center gap-1"><XCircle size={11} />Error</span>}
+                    {err.severity === "warning" && <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1"><AlertTriangle size={11} />Warning</span>}
+                    {err.severity === "duplicate" && <span className="text-blue-700 dark:text-blue-400">Duplicate</span>}
                   </td>
                   <td className="px-2 py-1">{err.message}</td>
                   <td className="px-2 py-1 font-mono text-[10px] max-w-xs truncate" title={err.raw_row}>{err.raw_row}</td>

@@ -12,7 +12,7 @@ Sample: `18, 12/15/2026 13:09, Additive A Alarm, 4, Leak, 90:E5:B1:D8:1A:D4`
 - `########` is Excel display overflow. If it is literally in the file, the date is missing: reject the row and ask for the original device file.
 - `1.8E+09` in CSV has lost precision (usually re-saved by Excel). Do not reconstruct. Keep raw text, set epoch NULL, warn, use Date + time. In XLSX read the numeric cell, not the displayed text.
 - Read CSV fields as text first. Convert Excel serial dates/times from cell values.
-- Date order (MM/DD vs DD/MM) is a per-import setting with preview; never guess silently.
+- Date format is fixed: transaction files use DD/MM/YYYY; alarm files use DD/MM/YYYY HH:mm. Rows with non-matching dates are rejected with a reason; dates are never guessed.
 - Timestamps are device local time, stored as ISO-8601 local text plus a configured timezone (default Asia/Jakarta, unconfirmed).
 - End earlier than start: flag possible midnight crossing; add a day only if epochs or the user confirm.
 - MAC: trim, uppercase, colon separated; keep the raw value.

@@ -3,10 +3,11 @@ import { api, type TransactionRow, type TransactionFilter, type TransactionPage,
 import { LoadingState, ErrorState, EmptyState, Pagination, Badge, Modal, Button } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
 import MultiSelect from "@/components/MultiSelect";
+import { todayIST, mtdStart } from "@/lib/utils";
 import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle, X } from "lucide-react";
 
 const DEFAULT_FILTER: TransactionFilter = {
-  date_from: null, date_to: null,
+  date_from: mtdStart(), date_to: todayIST(),
   site_ids: null, bay_ids: null, device_ids: null,
   page: 1, page_size: 50, sort_col: "transaction_date", sort_dir: "desc",
 };

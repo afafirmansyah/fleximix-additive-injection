@@ -10,45 +10,47 @@ export const api = {
     invoke<void>("change_password", { currentPassword, newPassword }),
   listUsers: () => invoke<UserRow[]>("list_users"),
   createUser: (p: { username: string; full_name: string; password: string; role_id: string }) =>
-    invoke<UserRow>("create_user", p),
-  adminResetPassword: (target_user_id: string, new_password: string) =>
-    invoke<void>("admin_reset_password", { target_user_id, new_password }),
-  setUserActive: (target_user_id: string, active: boolean) =>
-    invoke<void>("set_user_active", { target_user_id, active }),
-  unlockUser: (target_user_id: string) => invoke<void>("unlock_user", { target_user_id }),
+    invoke<UserRow>("create_user", { username: p.username, fullName: p.full_name, password: p.password, roleId: p.role_id }),
+  adminResetPassword: (targetUserId: string, newPassword: string) =>
+    invoke<void>("admin_reset_password", { targetUserId, newPassword }),
+  updateUser: (targetUserId: string, fullName: string, roleId: string) =>
+    invoke<void>("update_user", { targetUserId, fullName, roleId }),
+  setUserActive: (targetUserId: string, active: boolean) =>
+    invoke<void>("set_user_active", { targetUserId, active }),
+  unlockUser: (targetUserId: string) => invoke<void>("unlock_user", { targetUserId }),
 
   // Master data
   listSites: () => invoke<Site[]>("list_sites"),
   createSite: (name: string) => invoke<Site>("create_site", { name }),
-  updateSite: (site_id: string, name: string) => invoke<void>("update_site", { site_id, name }),
-  deactivateSite: (site_id: string) => invoke<void>("deactivate_site", { site_id }),
-  reactivateSite: (site_id: string) => invoke<void>("reactivate_site", { site_id }),
-  deleteSite: (site_id: string) => invoke<void>("delete_site", { site_id }),
-  listBays: (site_id?: string) => invoke<Bay[]>("list_bays", { site_id: site_id ?? null }),
-  createBay: (site_id: string, bay_number: string) => invoke<Bay>("create_bay", { site_id, bay_number }),
-  updateBay: (bay_id: string, bay_number: string) => invoke<void>("update_bay", { bay_id, bay_number }),
-  deactivateBay: (bay_id: string) => invoke<void>("deactivate_bay", { bay_id }),
-  reactivateBay: (bay_id: string) => invoke<void>("reactivate_bay", { bay_id }),
-  deleteBay: (bay_id: string) => invoke<void>("delete_bay", { bay_id }),
+  updateSite: (siteId: string, name: string) => invoke<void>("update_site", { siteId, name }),
+  deactivateSite: (siteId: string) => invoke<void>("deactivate_site", { siteId }),
+  reactivateSite: (siteId: string) => invoke<void>("reactivate_site", { siteId }),
+  deleteSite: (siteId: string) => invoke<void>("delete_site", { siteId }),
+  listBays: (siteId?: string) => invoke<Bay[]>("list_bays", { siteId: siteId ?? null }),
+  createBay: (siteId: string, bayNumber: string) => invoke<Bay>("create_bay", { siteId, bayNumber }),
+  updateBay: (bayId: string, bayNumber: string) => invoke<void>("update_bay", { bayId, bayNumber }),
+  deactivateBay: (bayId: string) => invoke<void>("deactivate_bay", { bayId }),
+  reactivateBay: (bayId: string) => invoke<void>("reactivate_bay", { bayId }),
+  deleteBay: (bayId: string) => invoke<void>("delete_bay", { bayId }),
   listDevices: () => invoke<Device[]>("list_devices"),
   createDevice: (mac: string, name?: string) => invoke<Device>("create_device", { mac, name: name ?? null }),
-  updateDevice: (device_id: string, name: string | null) => invoke<void>("update_device", { device_id, name }),
-  deactivateDevice: (device_id: string) => invoke<void>("deactivate_device", { device_id }),
-  reactivateDevice: (device_id: string) => invoke<void>("reactivate_device", { device_id }),
-  deleteDevice: (device_id: string) => invoke<void>("delete_device", { device_id }),
-  assignDevice: (device_id: string, bay_id: string) => invoke<DeviceAssignment>("assign_device", { device_id, bay_id }),
+  updateDevice: (deviceId: string, name: string | null) => invoke<void>("update_device", { deviceId, name }),
+  deactivateDevice: (deviceId: string) => invoke<void>("deactivate_device", { deviceId }),
+  reactivateDevice: (deviceId: string) => invoke<void>("reactivate_device", { deviceId }),
+  deleteDevice: (deviceId: string) => invoke<void>("delete_device", { deviceId }),
+  assignDevice: (deviceId: string, bayId: string) => invoke<DeviceAssignment>("assign_device", { deviceId, bayId }),
   listUnmappedDevices: () => invoke<Device[]>("list_unmapped_devices"),
-  listAssignmentHistory: (device_id?: string) =>
-    invoke<AssignmentHistoryRow[]>("list_assignment_history", { device_id: device_id ?? null }),
+  listAssignmentHistory: (deviceId?: string) =>
+    invoke<AssignmentHistoryRow[]>("list_assignment_history", { deviceId: deviceId ?? null }),
   getAppSettings: () => invoke<[string, string][]>("get_app_settings"),
   setAppSetting: (key: string, value: string) => invoke<void>("set_app_setting", { key, value }),
 
   // Import
-  importFile: (file_path: string, original_name: string, settings: ParserSettings) =>
-    invoke<ImportSummary>("import_file", { file_path, original_name, settings }),
-  listImportBatches: (page: number, page_size: number) =>
-    invoke<ImportBatch[]>("list_import_batches", { page, page_size }),
-  getImportErrors: (file_id: string) => invoke<ImportError[]>("get_import_errors", { file_id }),
+  importFile: (filePath: string, originalName: string, settings: ParserSettings) =>
+    invoke<ImportSummary>("import_file", { filePath, originalName, settings }),
+  listImportBatches: (page: number, pageSize: number) =>
+    invoke<ImportBatch[]>("list_import_batches", { page, pageSize }),
+  getImportErrors: (fileId: string) => invoke<ImportError[]>("get_import_errors", { fileId }),
 
   // Transactions
   getTransactions: (filter: TransactionFilter) => invoke<TransactionPage>("get_transactions", { filter }),
@@ -57,8 +59,8 @@ export const api = {
   // Alarms
   getAlarms: (filter: AlarmFilter) => invoke<AlarmPage>("get_alarms", { filter }),
   getAlarmSeverityMap: () => invoke<SeverityMapRow[]>("get_alarm_severity_map"),
-  setAlarmSeverity: (alarm_type: string, alarm_code: string, severity: string) =>
-    invoke<void>("set_alarm_severity", { alarm_type, alarm_code, severity }),
+  setAlarmSeverity: (alarmType: string, alarmCode: string, severity: string) =>
+    invoke<void>("set_alarm_severity", { alarmType, alarmCode, severity }),
 
   // Dashboard
   getDashboardKpis: (filter: DashboardFilter) => invoke<DashboardKpis>("get_dashboard_kpis", { filter }),
@@ -68,11 +70,11 @@ export const api = {
   exportCsv: (filter: TransactionFilter) => invoke<string>("export_csv", { filter }),
 
   // Backup
-  createBackup: (dest_path: string) => invoke<string>("create_backup", { dest_path }),
+  createBackup: (destPath: string) => invoke<string>("create_backup", { destPath }),
 
   // Audit
-  getAuditLogs: (page: number, page_size: number) =>
-    invoke<AuditLogRow[]>("get_audit_logs", { page, page_size }),
+  getAuditLogs: (page: number, pageSize: number) =>
+    invoke<AuditLogRow[]>("get_audit_logs", { page, pageSize }),
 };
 
 // ── Types (mirror Rust structs) ───────────────────────────────────────────────
@@ -89,7 +91,7 @@ export interface AssignmentHistoryRow {
   id: string; device_id: string; device_mac: string; bay_id: string;
   bay_number: string; site_name: string; valid_from: string; valid_to: string | null;
 }
-export interface ParserSettings { date_order: "mdy" | "dmy"; kind: "transaction" | "alarm"; }
+export interface ParserSettings { kind: "transaction" | "alarm"; }
 export interface ImportSummary {
   file_id: string; batch_id: string; original_name: string;
   total_rows: number; imported_rows: number; duplicate_rows: number;

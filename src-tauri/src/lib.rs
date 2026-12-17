@@ -30,7 +30,7 @@ pub fn run() {
                 .app_data_dir()
                 .expect("Cannot resolve app data directory");
             std::fs::create_dir_all(&app_data).expect("Cannot create app data directory");
-            let db_path = app_data.join("flexidose.db");
+            let db_path = app_data.join("fleximix.db");
 
             let pool = tauri::async_runtime::block_on(db::create_pool(&db_path))
                 .expect("Cannot open database");
@@ -56,6 +56,7 @@ pub fn run() {
             commands::auth::change_password,
             commands::auth::list_users,
             commands::auth::create_user,
+            commands::auth::update_user,
             commands::auth::admin_reset_password,
             commands::auth::set_user_active,
             commands::auth::unlock_user,

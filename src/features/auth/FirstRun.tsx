@@ -53,7 +53,7 @@ export default function FirstRun() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="w-full max-w-sm p-8 rounded-lg border border-border bg-card shadow">
-        <h1 className="text-2xl font-bold text-primary mb-2">FlexiDose Setup</h1>
+        <h1 className="text-2xl font-bold text-primary mb-2">FlexiMix Enterprise Suite Setup</h1>
         <p className="text-sm text-muted-foreground mb-6">Create the Super Administrator account.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

@@ -83,7 +83,7 @@ export default function Layout() {
       >
         {/* Logo */}
         <div
-          className={`flex items-center border-b h-12 shrink-0 ${collapsed ? "justify-center px-0" : "px-4"}`}
+          className="flex items-center justify-center border-b h-12 shrink-0 px-4"
           style={{ borderColor: "hsl(var(--sidebar-border))" }}
         >
           {collapsed ? (

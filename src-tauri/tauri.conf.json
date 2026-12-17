@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FlexiDose",
+  "productName": "FlexiMix Enterprise Suite",
   "version": "0.1.0",
   "identifier": "com.flexidose.app",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "FlexiDose",
+        "title": "FlexiMix Enterprise Suite",
         "width": 1280,
         "height": 800,
         "minWidth": 1280,
@@ -32,6 +32,16 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Hectronic India Pvt Ltd",
+    "copyright": "© 2025 Hectronic India Pvt Ltd",
+    "windows": {
+      "wix": {
+        "language": "en-US"
+      },
+      "nsis": {
+        "installMode": "perMachine"
+      }
+    }
   }
 }

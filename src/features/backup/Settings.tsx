@@ -34,7 +34,7 @@ export default function Settings() {
 
   async function doBackup() {
     const path = await save({
-      defaultPath: `flexidose-backup-${new Date().toISOString().slice(0, 10)}.db`,
+      defaultPath: `fleximix-backup-${new Date().toISOString().slice(0, 10)}.db`,
       filters: [{ name: "SQLite Database", extensions: ["db"] }],
     });
     if (!path) return;
@@ -92,7 +92,7 @@ export default function Settings() {
         </div>
         {[
           { key: "company_name", label: "Company Name", placeholder: "Your company" },
-          { key: "timezone", label: "Device Timezone (unconfirmed)", placeholder: "Asia/Jakarta" },
+          { key: "timezone", label: "Device Timezone", placeholder: "Asia/Kolkata" },
           { key: "date_format", label: "Display Date Format", placeholder: "YYYY-MM-DD" },
           { key: "deviation_threshold_pct", label: "Deviation Threshold %", placeholder: "5" },
           { key: "duration_threshold_s", label: "Duration Threshold (seconds)", placeholder: "600" },
