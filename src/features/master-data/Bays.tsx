@@ -1,8 +1,120 @@
+import { useState, useEffect, useCallback } from "react";
+import { api, type Bay, type Site } from "@/lib/api";
+import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
+import { Plus, Pencil, PowerOff } from "lucide-react";
+
 export default function Bays() {
+  const [bays, setBays] = useState<Bay[]>([]);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [siteFilter, setSiteFilter] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [modal, setModal] = useState<"create" | "edit" | null>(null);
+  const [editing, setEditing] = useState<Bay | null>(null);
+  const [bayNumber, setBayNumber] = useState("");
+  const [siteId, setSiteId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deactivating, setDeactivating] = useState<Bay | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try {
+      const [b, s] = await Promise.all([api.listBays(siteFilter || undefined), api.listSites()]);
+      setBays(b); setSites(s);
+    } catch (e: unknown) { setError((e as { message?: string }).message ?? "Failed to load"); }
+    finally { setLoading(false); }
+  }, [siteFilter]);
+
+  useEffect(() => { load(); }, [load]);
+
+  function openCreate() { setEditing(null); setBayNumber(""); setSiteId(sites[0]?.id ?? ""); setFormError(null); setModal("create"); }
+  function openEdit(b: Bay) { setEditing(b); setBayNumber(b.bay_number); setSiteId(b.site_id); setFormError(null); setModal("edit"); }
+
+  async function save() {
+    if (!bayNumber.trim()) { setFormError("Bay number is required."); return; }
+    if (!siteId) { setFormError("Site is required."); return; }
+    setSaving(true); setFormError(null);
+    try {
+      if (modal === "create") { await api.createBay(siteId, bayNumber.trim()); showToast("Bay created", "success"); }
+      else if (editing) { await api.updateBay(editing.id, bayNumber.trim()); showToast("Bay updated", "success"); }
+      setModal(null); load();
+    } catch (e: unknown) { setFormError((e as { message?: string }).message ?? "Failed"); }
+    finally { setSaving(false); }
+  }
+
+  async function doDeactivate() {
+    if (!deactivating) return;
+    try { await api.deactivateBay(deactivating.id); showToast("Bay deactivated", "info"); setDeactivating(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+  }
+
+  const siteMap = Object.fromEntries(sites.map(s => [s.id, s.name]));
+
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold mb-4">Bays</h1>
-      <p className="text-muted-foreground">Bay management coming soon.</p>
+    <div className="p-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">Bays</h1>
+        <Button size="sm" onClick={openCreate}><Plus size={14} /> New Bay</Button>
+      </div>
+
+      <div className="flex gap-2">
+        <select value={siteFilter} onChange={e => setSiteFilter(e.target.value)}
+          className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring">
+          <option value="">All Sites</option>
+          {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </div>
+
+      {loading && <LoadingState />}
+      {error && <ErrorState message={error} />}
+
+      {!loading && !error && (
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <table className="w-full text-sm table-dense">
+            <thead className="bg-muted/50 border-b border-border">
+              <tr>
+                {["Bay Number", "Site", "Status", ""].map(h => (
+                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {bays.length === 0 && <tr><td colSpan={4}><EmptyState message="No bays yet." /></td></tr>}
+              {bays.map(b => (
+                <tr key={b.id} className="hover:bg-muted/30">
+                  <td className="px-3 py-2 font-medium">{b.bay_number}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{siteMap[b.site_id] ?? b.site_id}</td>
+                  <td className="px-3 py-2"><Badge variant={b.is_active ? "success" : "muted"}>{b.is_active ? "Active" : "Inactive"}</Badge></td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2 justify-end">
+                      <button onClick={() => openEdit(b)} className="text-muted-foreground hover:text-foreground"><Pencil size={14} /></button>
+                      {b.is_active && <button onClick={() => setDeactivating(b)} className="text-muted-foreground hover:text-destructive"><PowerOff size={14} /></button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal === "create" ? "New Bay" : "Edit Bay"} size="sm"
+        footer={<>
+          <Button variant="outline" size="sm" onClick={() => setModal(null)} disabled={saving}>Cancel</Button>
+          <Button size="sm" onClick={save} loading={saving}>Save</Button>
+        </>}>
+        <div className="space-y-3">
+          {modal === "create" && (
+            <Select label="Site" value={siteId} onChange={e => setSiteId(e.target.value)}
+              options={sites.map(s => ({ value: s.id, label: s.name }))} />
+          )}
+          <Input label="Bay Number" value={bayNumber} onChange={e => setBayNumber(e.target.value)} error={formError ?? undefined} autoFocus />
+        </div>
+      </Modal>
+
+      <ConfirmDialog open={!!deactivating} onClose={() => setDeactivating(null)} onConfirm={doDeactivate}
+        title="Deactivate Bay" message={`Deactivate bay "${deactivating?.bay_number}"?`} confirmLabel="Deactivate" />
     </div>
   );
 }

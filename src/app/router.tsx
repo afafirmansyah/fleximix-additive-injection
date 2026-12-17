@@ -1,5 +1,8 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Layout from "./Layout";
+import AuthGuard from "@/features/auth/AuthGuard";
+import Login from "@/features/auth/Login";
+import ChangePassword from "@/features/auth/ChangePassword";
 import Dashboard from "@/features/dashboard/Dashboard";
 import Transactions from "@/features/transactions/Transactions";
 import Alarms from "@/features/alarms/Alarms";
@@ -11,15 +14,24 @@ import Devices from "@/features/master-data/Devices";
 import Users from "@/features/auth/Users";
 import AuditLogs from "@/features/backup/AuditLogs";
 import Settings from "@/features/backup/Settings";
-import Login from "@/features/auth/Login";
-import FirstRun from "@/features/auth/FirstRun";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
-  { path: "/first-run", element: <FirstRun /> },
+  {
+    path: "/change-password",
+    element: (
+      <AuthGuard>
+        <ChangePassword />
+      </AuthGuard>
+    ),
+  },
   {
     path: "/",
-    element: <Layout />,
+    element: (
+      <AuthGuard>
+        <Layout />
+      </AuthGuard>
+    ),
     children: [
       { index: true, element: <Dashboard /> },
       { path: "transactions", element: <Transactions /> },
@@ -34,4 +46,5 @@ export const router = createBrowserRouter([
       { path: "settings", element: <Settings /> },
     ],
   },
+  { path: "*", element: <Navigate to="/" replace /> },
 ]);

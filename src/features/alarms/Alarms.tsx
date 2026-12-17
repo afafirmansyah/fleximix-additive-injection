@@ -1,8 +1,110 @@
+import { useState, useEffect, useCallback } from "react";
+import { api, type AlarmRow, type AlarmFilter, type AlarmPage } from "@/lib/api";
+import { LoadingState, ErrorState, EmptyState, Pagination, SeverityBadge } from "@/components/ui";
+import { Search } from "lucide-react";
+
+const DEFAULT_FILTER: AlarmFilter = {
+  date_from: null, date_to: null, site_id: null, device_id: null, severity: null,
+  page: 1, page_size: 50,
+};
+
 export default function Alarms() {
+  const [data, setData] = useState<AlarmPage | null>(null);
+  const [filter, setFilter] = useState<AlarmFilter>(DEFAULT_FILTER);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (f: AlarmFilter) => {
+    setLoading(true); setError(null);
+    try { setData(await api.getAlarms(f)); }
+    catch (e: unknown) { setError((e as { message?: string }).message ?? "Failed to load"); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(filter); }, [filter, load]);
+
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold mb-4">Alarms</h1>
-      <p className="text-muted-foreground">Alarm management coming soon.</p>
+    <div className="p-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-semibold">Alarms</h1>
+          <p className="text-xs text-muted-foreground">{data ? `${data.total.toLocaleString()} records` : ""}</p>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2 items-end">
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">From</label>
+          <input type="date" value={filter.date_from ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, date_from: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">To</label>
+          <input type="date" value={filter.date_to ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, date_to: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs text-muted-foreground">Severity</label>
+          <select value={filter.severity ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, severity: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring">
+            <option value="">All</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
+          </select>
+        </div>
+        <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
+          className="h-8 px-3 rounded border border-input text-xs hover:bg-accent">Clear</button>
+        <button onClick={() => load(filter)}
+          className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
+          <Search size={12} /> Search
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm table-dense">
+            <thead className="bg-muted/50 border-b border-border">
+              <tr>
+                {["Timestamp", "Type", "Code", "Description", "Device MAC", "Site", "Bay", "Severity", "Src Tx ID"].map(h => (
+                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {loading && <tr><td colSpan={9}><LoadingState /></td></tr>}
+              {error && <tr><td colSpan={9}><ErrorState message={error} /></td></tr>}
+              {!loading && !error && data?.rows.length === 0 && (
+                <tr><td colSpan={9}><EmptyState message="No alarms found." /></td></tr>
+              )}
+              {!loading && data?.rows.map((row: AlarmRow) => (
+                <tr key={row.id} className="hover:bg-muted/30">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-xs">{row.alarm_at}</td>
+                  <td className="px-3 py-1.5">{row.alarm_type}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{row.alarm_code ?? "—"}</td>
+                  <td className="px-3 py-1.5">{row.description ?? "—"}</td>
+                  <td className="px-3 py-1.5 font-mono text-xs">{row.device_mac}</td>
+                  <td className="px-3 py-1.5">{row.site_name ?? <span className="text-amber-500 text-xs">Unmapped</span>}</td>
+                  <td className="px-3 py-1.5">{row.bay_number ?? "—"}</td>
+                  <td className="px-3 py-1.5"><SeverityBadge severity={row.severity} /></td>
+                  <td className="px-3 py-1.5 text-muted-foreground text-xs">{row.source_transaction_id ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {data && (
+          <div className="px-4 py-2 border-t border-border">
+            <Pagination page={filter.page} pageSize={filter.page_size} total={data.total}
+              onPage={p => setFilter(f => ({ ...f, page: p }))} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

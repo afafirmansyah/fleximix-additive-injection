@@ -1,8 +1,161 @@
+import { useState, useEffect, useCallback } from "react";
+import { api, type UserRow } from "@/lib/api";
+import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
+import { useAuth, ROLE_LABELS } from "@/features/auth/useAuth";
+import { Plus, KeyRound, UserCheck, UserX, Unlock } from "lucide-react";
+
+const ROLE_OPTIONS = [
+  { value: "super_admin", label: "Super Admin" },
+  { value: "admin", label: "Admin" },
+  { value: "operator", label: "Operator" },
+  { value: "viewer", label: "Viewer" },
+];
+
 export default function Users() {
+  const { session } = useAuth();
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [createModal, setCreateModal] = useState(false);
+  const [resetModal, setResetModal] = useState<UserRow | null>(null);
+  const [toggleModal, setToggleModal] = useState<UserRow | null>(null);
+  const [form, setForm] = useState({ username: "", full_name: "", password: "", role_id: "operator" });
+  const [resetPw, setResetPw] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError(null);
+    try { setUsers(await api.listUsers()); }
+    catch (e: unknown) { setError((e as { message?: string }).message ?? "Failed"); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function createUser() {
+    if (!form.username.trim() || !form.full_name.trim() || !form.password) {
+      setFormError("All fields are required."); return;
+    }
+    setSaving(true); setFormError(null);
+    try {
+      await api.createUser(form);
+      showToast("User created", "success"); setCreateModal(false); load();
+    } catch (e: unknown) { setFormError((e as { message?: string }).message ?? "Failed"); }
+    finally { setSaving(false); }
+  }
+
+  async function doReset() {
+    if (!resetModal || !resetPw) return;
+    setSaving(true);
+    try {
+      await api.adminResetPassword(resetModal.id, resetPw);
+      showToast("Password reset — user must change on next login", "success");
+      setResetModal(null); setResetPw("");
+    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    finally { setSaving(false); }
+  }
+
+  async function doToggle() {
+    if (!toggleModal) return;
+    try {
+      await api.setUserActive(toggleModal.id, !toggleModal.is_active);
+      showToast(toggleModal.is_active ? "User deactivated" : "User activated", "info");
+      setToggleModal(null); load();
+    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+  }
+
+  async function doUnlock(u: UserRow) {
+    try { await api.unlockUser(u.id); showToast("Account unlocked", "success"); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+  }
+
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold mb-4">User Management</h1>
-      <p className="text-muted-foreground">User management coming soon.</p>
+    <div className="p-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">User Management</h1>
+        <Button size="sm" onClick={() => { setForm({ username: "", full_name: "", password: "", role_id: "operator" }); setFormError(null); setCreateModal(true); }}>
+          <Plus size={14} /> New User
+        </Button>
+      </div>
+
+      {loading && <LoadingState />}
+      {error && <ErrorState message={error} />}
+
+      {!loading && !error && (
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <table className="w-full text-sm table-dense">
+            <thead className="bg-muted/50 border-b border-border">
+              <tr>
+                {["Username", "Full Name", "Role", "Status", "Failed Attempts", ""].map(h => (
+                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {users.length === 0 && <tr><td colSpan={6}><EmptyState /></td></tr>}
+              {users.map(u => (
+                <tr key={u.id} className="hover:bg-muted/30">
+                  <td className="px-3 py-2 font-medium">
+                    {u.username}
+                    {u.id === session?.user_id && <Badge variant="info" className="ml-1">You</Badge>}
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">{u.full_name}</td>
+                  <td className="px-3 py-2"><Badge variant="default">{ROLE_LABELS[u.role_id] ?? u.role_id}</Badge></td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-1">
+                      <Badge variant={u.is_active ? "success" : "muted"}>{u.is_active ? "Active" : "Inactive"}</Badge>
+                      {u.must_change_password && <Badge variant="warning">Must change pw</Badge>}
+                      {u.locked_until && <Badge variant="danger">Locked</Badge>}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 tabular-nums">{u.failed_attempts}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2 justify-end">
+                      <button onClick={() => { setResetModal(u); setResetPw(""); }} className="text-muted-foreground hover:text-foreground" title="Reset password"><KeyRound size={14} /></button>
+                      {u.locked_until && <button onClick={() => doUnlock(u)} className="text-muted-foreground hover:text-foreground" title="Unlock"><Unlock size={14} /></button>}
+                      {u.id !== session?.user_id && (
+                        <button onClick={() => setToggleModal(u)} className="text-muted-foreground hover:text-foreground" title={u.is_active ? "Deactivate" : "Activate"}>
+                          {u.is_active ? <UserX size={14} /> : <UserCheck size={14} />}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create user */}
+      <Modal open={createModal} onClose={() => setCreateModal(false)} title="New User" size="sm"
+        footer={<><Button variant="outline" size="sm" onClick={() => setCreateModal(false)} disabled={saving}>Cancel</Button><Button size="sm" onClick={createUser} loading={saving}>Create</Button></>}>
+        <div className="space-y-3">
+          <Input label="Username" value={form.username} onChange={e => setForm(f => ({ ...f, username: e.target.value }))} autoFocus />
+          <Input label="Full Name" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
+          <Input label="Initial Password" type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+          <Select label="Role" value={form.role_id} onChange={e => setForm(f => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
+          {formError && <p className="text-xs text-destructive">{formError}</p>}
+        </div>
+      </Modal>
+
+      {/* Reset password */}
+      <Modal open={!!resetModal} onClose={() => setResetModal(null)} title="Reset Password" size="sm"
+        footer={<><Button variant="outline" size="sm" onClick={() => setResetModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={doReset} loading={saving}>Reset</Button></>}>
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">User: <strong>{resetModal?.username}</strong></p>
+          <Input label="New Password" type="password" value={resetPw} onChange={e => setResetPw(e.target.value)} autoFocus />
+          <p className="text-xs text-muted-foreground">User will be required to change password on next login.</p>
+        </div>
+      </Modal>
+
+      {/* Toggle active */}
+      <ConfirmDialog open={!!toggleModal} onClose={() => setToggleModal(null)} onConfirm={doToggle}
+        title={toggleModal?.is_active ? "Deactivate User" : "Activate User"}
+        message={`${toggleModal?.is_active ? "Deactivate" : "Activate"} user "${toggleModal?.username}"?`}
+        confirmLabel={toggleModal?.is_active ? "Deactivate" : "Activate"}
+        variant={toggleModal?.is_active ? "danger" : "primary"} />
     </div>
   );
 }
