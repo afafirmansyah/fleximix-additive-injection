@@ -29,9 +29,9 @@ pub struct SeverityMapRow {
 pub struct AlarmFilter {
     pub date_from: Option<String>,
     pub date_to: Option<String>,
-    pub site_id: Option<String>,
-    pub device_id: Option<String>,
-    pub severity: Option<String>,
+    pub site_ids: Option<Vec<String>>,
+    pub device_ids: Option<Vec<String>>,
+    pub severities: Option<Vec<String>>,
     pub page: i64,
     pub page_size: i64,
 }
@@ -57,27 +57,53 @@ type AlarmDbRow = (
     Option<String>,
 );
 
+fn in_clause(ids: &[String]) -> (String, Vec<String>) {
+    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    (format!("IN ({placeholders})"), ids.to_vec())
+}
+
 pub async fn list_alarms(pool: &SqlitePool, filter: &AlarmFilter) -> Result<AlarmPage, AppError> {
     let page_size = filter.page_size.clamp(1, 500);
     let offset = (filter.page.max(1) - 1) * page_size;
 
-    let mut where_clauses = vec!["1=1".to_string()];
+    let mut conditions: Vec<String> = vec![];
+    let mut params: Vec<String> = vec![];
+
     if let Some(ref d) = filter.date_from {
-        where_clauses.push(format!("a.alarm_at >= '{d}'"));
+        conditions.push("a.alarm_at >= ?".into());
+        params.push(d.clone());
     }
     if let Some(ref d) = filter.date_to {
-        where_clauses.push(format!("a.alarm_at <= '{d}'"));
+        conditions.push("a.alarm_at <= ?".into());
+        params.push(d.clone());
     }
-    if let Some(ref s) = filter.site_id {
-        where_clauses.push(format!("a.site_id = '{s}'"));
+    if let Some(ref ids) = filter.site_ids {
+        if !ids.is_empty() {
+            let (clause, vals) = in_clause(ids);
+            conditions.push(format!("a.site_id {clause}"));
+            params.extend(vals);
+        }
     }
-    if let Some(ref d) = filter.device_id {
-        where_clauses.push(format!("a.device_id = '{d}'"));
+    if let Some(ref ids) = filter.device_ids {
+        if !ids.is_empty() {
+            let (clause, vals) = in_clause(ids);
+            conditions.push(format!("a.device_id {clause}"));
+            params.extend(vals);
+        }
     }
-    if let Some(ref sev) = filter.severity {
-        where_clauses.push(format!("sm.severity = '{sev}'"));
+    if let Some(ref sevs) = filter.severities {
+        if !sevs.is_empty() {
+            let (clause, vals) = in_clause(sevs);
+            conditions.push(format!("sm.severity {clause}"));
+            params.extend(vals);
+        }
     }
-    let where_sql = where_clauses.join(" AND ");
+
+    let where_sql = if conditions.is_empty() {
+        "1=1".to_string()
+    } else {
+        conditions.join(" AND ")
+    };
 
     let count_sql = format!(
         "SELECT COUNT(*) FROM alarms a
@@ -87,7 +113,11 @@ pub async fn list_alarms(pool: &SqlitePool, filter: &AlarmFilter) -> Result<Alar
          LEFT JOIN alarm_severity_map sm ON sm.alarm_type = a.alarm_type AND sm.alarm_code = a.alarm_code
          WHERE {where_sql}"
     );
-    let total: (i64,) = sqlx::query_as(&count_sql).fetch_one(pool).await?;
+    let mut count_q = sqlx::query_as::<_, (i64,)>(&count_sql);
+    for p in &params {
+        count_q = count_q.bind(p);
+    }
+    let total = count_q.fetch_one(pool).await?;
 
     let query_sql = format!(
         "SELECT a.id, a.alarm_at, a.alarm_type, a.alarm_code, a.description,
@@ -102,8 +132,11 @@ pub async fn list_alarms(pool: &SqlitePool, filter: &AlarmFilter) -> Result<Alar
          ORDER BY a.alarm_at DESC
          LIMIT {page_size} OFFSET {offset}"
     );
-
-    let db_rows: Vec<AlarmDbRow> = sqlx::query_as(&query_sql).fetch_all(pool).await?;
+    let mut data_q = sqlx::query_as::<_, AlarmDbRow>(&query_sql);
+    for p in &params {
+        data_q = data_q.bind(p);
+    }
+    let db_rows: Vec<AlarmDbRow> = data_q.fetch_all(pool).await?;
 
     let rows = db_rows
         .into_iter()

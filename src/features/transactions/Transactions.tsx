@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type TransactionRow, type TransactionFilter, type TransactionPage, type Site, type Bay, type Device } from "@/lib/api";
-import {
-  LoadingState, ErrorState, EmptyState, Pagination, Badge, Modal, Button,
-} from "@/components/ui";
+import { LoadingState, ErrorState, EmptyState, Pagination, Badge, Modal, Button } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
+import MultiSelect from "@/components/MultiSelect";
 import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle, X } from "lucide-react";
 
 const DEFAULT_FILTER: TransactionFilter = {
-  date_from: null, date_to: null, site_id: null, bay_id: null, device_id: null,
+  date_from: null, date_to: null,
+  site_ids: null, bay_ids: null, device_ids: null,
   page: 1, page_size: 50, sort_col: "transaction_date", sort_dir: "desc",
 };
 
@@ -40,8 +40,11 @@ export default function Transactions() {
       .catch(() => {});
   }, []);
 
-  // Filter bays by selected site
-  const filteredBays = filter.site_id ? bays.filter(b => b.site_id === filter.site_id) : bays;
+  // Filter bays by selected sites
+  const selectedSiteIds = filter.site_ids ?? [];
+  const filteredBays = selectedSiteIds.length > 0
+    ? bays.filter(b => selectedSiteIds.includes(b.site_id))
+    : bays;
 
   const load = useCallback(async (f: TransactionFilter) => {
     setLoading(true); setError(null);
@@ -74,11 +77,10 @@ export default function Transactions() {
     );
   }
 
-  function clearFilter() {
-    setFilter({ ...DEFAULT_FILTER });
-  }
-
-  const hasActiveFilter = !!(filter.date_from || filter.date_to || filter.site_id || filter.bay_id || filter.device_id);
+  const hasActiveFilter = !!(
+    filter.date_from || filter.date_to ||
+    (filter.site_ids?.length) || (filter.bay_ids?.length) || (filter.device_ids?.length)
+  );
 
   return (
     <div className="p-6 space-y-4">
@@ -100,46 +102,38 @@ export default function Transactions() {
           onChange={(from, to) => setFilter(f => ({ ...f, page: 1, date_from: from, date_to: to }))}
         />
 
-        <div className="space-y-1">
-          <label className="block text-xs text-muted-foreground">Site</label>
-          <select
-            value={filter.site_id ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, site_id: e.target.value || null, bay_id: null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="">All Sites</option>
-            {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
+        <MultiSelect
+          label="Site"
+          placeholder="All Sites"
+          options={sites.map(s => ({ value: s.id, label: s.name }))}
+          selected={filter.site_ids ?? []}
+          onChange={vals => setFilter(f => ({
+            ...f, page: 1,
+            site_ids: vals.length ? vals : null,
+            bay_ids: null, // reset bay when site changes
+          }))}
+        />
 
-        <div className="space-y-1">
-          <label className="block text-xs text-muted-foreground">Bay</label>
-          <select
-            value={filter.bay_id ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, bay_id: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="">All Bays</option>
-            {filteredBays.map(b => <option key={b.id} value={b.id}>{b.bay_number}</option>)}
-          </select>
-        </div>
+        <MultiSelect
+          label="Bay"
+          placeholder="All Bays"
+          options={filteredBays.map(b => ({ value: b.id, label: b.bay_number }))}
+          selected={filter.bay_ids ?? []}
+          onChange={vals => setFilter(f => ({ ...f, page: 1, bay_ids: vals.length ? vals : null }))}
+        />
 
-        <div className="space-y-1">
-          <label className="block text-xs text-muted-foreground">Device</label>
-          <select
-            value={filter.device_id ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, device_id: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="">All Devices</option>
-            {devices.map(d => <option key={d.id} value={d.id}>{d.name ?? d.mac}</option>)}
-          </select>
-        </div>
+        <MultiSelect
+          label="Device"
+          placeholder="All Devices"
+          options={devices.map(d => ({ value: d.id, label: d.name ?? d.mac }))}
+          selected={filter.device_ids ?? []}
+          onChange={vals => setFilter(f => ({ ...f, page: 1, device_ids: vals.length ? vals : null }))}
+        />
 
         <div className="flex gap-2 items-end">
           {hasActiveFilter && (
-            <button onClick={clearFilter}
-              className="h-8 px-2.5 rounded border border-input text-xs hover:bg-accent flex items-center gap-1">
+            <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
+              className="h-8 px-2.5 rounded border border-input bg-card text-foreground text-xs hover:bg-accent flex items-center gap-1">
               <X size={11} /> Clear
             </button>
           )}
@@ -174,12 +168,8 @@ export default function Transactions() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading && (
-                <tr><td colSpan={15}><LoadingState /></td></tr>
-              )}
-              {error && (
-                <tr><td colSpan={15}><ErrorState message={error} /></td></tr>
-              )}
+              {loading && <tr><td colSpan={15}><LoadingState /></td></tr>}
+              {error && <tr><td colSpan={15}><ErrorState message={error} /></td></tr>}
               {!loading && !error && data?.rows.length === 0 && (
                 <tr><td colSpan={15}><EmptyState message="No transactions found." /></td></tr>
               )}
@@ -193,17 +183,17 @@ export default function Transactions() {
                 return (
                   <tr key={row.id} className="hover:bg-muted/30">
                     <td className="px-3 py-1.5 text-muted-foreground">{row.transaction_no ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap">{row.transaction_date}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-foreground">{row.transaction_date}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{row.start_at ?? "—"}</td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{row.end_at ?? "—"}</td>
-                    <td className="px-3 py-1.5 font-mono text-xs">{row.device_mac}</td>
-                    <td className="px-3 py-1.5">{row.site_name ?? <span className="text-amber-500 text-xs">Unmapped</span>}</td>
-                    <td className="px-3 py-1.5">{row.bay_number ?? "—"}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right">{fmt(row.totaliser_start_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right">{fmt(row.totaliser_end_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right">{fmt(row.preset_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right">{c ? fmt(c.issued_milli) : "—"}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right">{c ? fmt(c.difference_milli) : "—"}</td>
+                    <td className="px-3 py-1.5 font-mono text-xs text-foreground">{row.device_mac}</td>
+                    <td className="px-3 py-1.5 text-foreground">{row.site_name ?? <span className="text-amber-500 text-xs">Unmapped</span>}</td>
+                    <td className="px-3 py-1.5 text-foreground">{row.bay_number ?? "—"}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.totaliser_start_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.totaliser_end_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.preset_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{c ? fmt(c.issued_milli) : "—"}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{c ? fmt(c.difference_milli) : "—"}</td>
                     <td className="px-3 py-1.5"><DevBadge pct={c?.deviation_pct ?? null} /></td>
                     <td className="px-3 py-1.5">
                       {flags.length > 0 && (
@@ -259,13 +249,13 @@ export default function Transactions() {
               ].map(([k, v]) => (
                 <div key={k} className="flex gap-2">
                   <span className="text-muted-foreground w-40 shrink-0">{k}</span>
-                  <span className="font-medium">{v}</span>
+                  <span className="font-medium text-foreground">{v}</span>
                 </div>
               ))}
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">Raw row (source)</p>
-              <pre className="bg-muted rounded p-2 text-xs overflow-x-auto whitespace-pre-wrap break-all">{detail.raw_row}</pre>
+              <pre className="bg-muted rounded p-2 text-xs text-foreground overflow-x-auto whitespace-pre-wrap break-all">{detail.raw_row}</pre>
             </div>
           </div>
         )}

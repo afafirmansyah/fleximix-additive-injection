@@ -100,8 +100,10 @@ export interface ImportError {
   column_name: string | null; message: string; raw_row: string;
 }
 export interface TransactionFilter {
-  date_from?: string | null; date_to?: string | null; site_id?: string | null;
-  bay_id?: string | null; device_id?: string | null;
+  date_from?: string | null; date_to?: string | null;
+  site_ids?: string[] | null;
+  bay_ids?: string[] | null;
+  device_ids?: string[] | null;
   page: number; page_size: number; sort_col?: string | null; sort_dir?: string | null;
 }
 export interface CalcResult {
@@ -120,8 +122,11 @@ export interface TransactionRow {
 }
 export interface TransactionPage { rows: TransactionRow[]; total: number; page: number; page_size: number; }
 export interface AlarmFilter {
-  date_from?: string | null; date_to?: string | null; site_id?: string | null;
-  device_id?: string | null; severity?: string | null; page: number; page_size: number;
+  date_from?: string | null; date_to?: string | null;
+  site_ids?: string[] | null;
+  device_ids?: string[] | null;
+  severities?: string[] | null;
+  page: number; page_size: number;
 }
 export interface AlarmRow {
   id: string; alarm_at: string; alarm_type: string; alarm_code: string | null;

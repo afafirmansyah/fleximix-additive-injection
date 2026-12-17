@@ -28,9 +28,9 @@ pub struct TransactionRow {
 pub struct TransactionFilter {
     pub date_from: Option<String>,
     pub date_to: Option<String>,
-    pub site_id: Option<String>,
-    pub bay_id: Option<String>,
-    pub device_id: Option<String>,
+    pub site_ids: Option<Vec<String>>,
+    pub bay_ids: Option<Vec<String>>,
+    pub device_ids: Option<Vec<String>>,
     pub page: i64,
     pub page_size: i64,
     pub sort_col: Option<String>,
@@ -138,6 +138,13 @@ const TX_SELECT: &str = "SELECT t.id, t.transaction_no, t.transaction_date, t.st
  LEFT JOIN sites s ON s.id = t.site_id
  LEFT JOIN bays b ON b.id = t.bay_id";
 
+/// Build a safe IN-clause placeholder string and return (sql_fragment, values).
+/// e.g. ids=["a","b"] → ("IN (?,?)", ["a","b"])
+fn in_clause(ids: &[String]) -> (String, Vec<String>) {
+    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    (format!("IN ({placeholders})"), ids.to_vec())
+}
+
 pub async fn list_transactions(
     pool: &SqlitePool,
     filter: &TransactionFilter,
@@ -156,23 +163,45 @@ pub async fn list_transactions(
         _ => "DESC",
     };
 
-    let mut where_clauses = vec!["1=1".to_string()];
+    // Build WHERE with bound params
+    let mut conditions: Vec<String> = vec![];
+    let mut params: Vec<String> = vec![];
+
     if let Some(ref d) = filter.date_from {
-        where_clauses.push(format!("t.transaction_date >= '{d}'"));
+        conditions.push("t.transaction_date >= ?".into());
+        params.push(d.clone());
     }
     if let Some(ref d) = filter.date_to {
-        where_clauses.push(format!("t.transaction_date <= '{d}'"));
+        conditions.push("t.transaction_date <= ?".into());
+        params.push(d.clone());
     }
-    if let Some(ref s) = filter.site_id {
-        where_clauses.push(format!("t.site_id = '{s}'"));
+    if let Some(ref ids) = filter.site_ids {
+        if !ids.is_empty() {
+            let (clause, vals) = in_clause(ids);
+            conditions.push(format!("t.site_id {clause}"));
+            params.extend(vals);
+        }
     }
-    if let Some(ref b) = filter.bay_id {
-        where_clauses.push(format!("t.bay_id = '{b}'"));
+    if let Some(ref ids) = filter.bay_ids {
+        if !ids.is_empty() {
+            let (clause, vals) = in_clause(ids);
+            conditions.push(format!("t.bay_id {clause}"));
+            params.extend(vals);
+        }
     }
-    if let Some(ref d) = filter.device_id {
-        where_clauses.push(format!("t.device_id = '{d}'"));
+    if let Some(ref ids) = filter.device_ids {
+        if !ids.is_empty() {
+            let (clause, vals) = in_clause(ids);
+            conditions.push(format!("t.device_id {clause}"));
+            params.extend(vals);
+        }
     }
-    let where_sql = where_clauses.join(" AND ");
+
+    let where_sql = if conditions.is_empty() {
+        "1=1".to_string()
+    } else {
+        conditions.join(" AND ")
+    };
 
     let count_sql = format!(
         "SELECT COUNT(*) FROM transactions t
@@ -181,13 +210,20 @@ pub async fn list_transactions(
          LEFT JOIN bays b ON b.id = t.bay_id
          WHERE {where_sql}"
     );
-    let total: (i64,) = sqlx::query_as(&count_sql).fetch_one(pool).await?;
+    let mut count_q = sqlx::query_as::<_, (i64,)>(&count_sql);
+    for p in &params {
+        count_q = count_q.bind(p);
+    }
+    let total = count_q.fetch_one(pool).await?;
 
     let query_sql = format!(
         "{TX_SELECT} WHERE {where_sql} ORDER BY {sort_col} {sort_dir} LIMIT {page_size} OFFSET {offset}"
     );
-
-    let db_rows: Vec<TxDbRow> = sqlx::query_as(&query_sql).fetch_all(pool).await?;
+    let mut data_q = sqlx::query_as::<_, TxDbRow>(&query_sql);
+    for p in &params {
+        data_q = data_q.bind(p);
+    }
+    let db_rows: Vec<TxDbRow> = data_q.fetch_all(pool).await?;
     let rows = db_rows.into_iter().map(|r| map_row(r, config)).collect();
 
     Ok(TransactionPage {

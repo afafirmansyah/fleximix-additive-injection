@@ -24,7 +24,7 @@ export default function Reports() {
     const filter: TransactionFilter = {
       date_from: dateFrom,
       date_to: dateTo,
-      site_id: null, bay_id: null, device_id: null,
+      site_ids: null, bay_ids: null, device_ids: null,
       page: 1, page_size: 100000,
     };
 
