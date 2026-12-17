@@ -7,6 +7,8 @@ pub struct Session {
     pub user_id: String,
     pub username: String,
     pub role: String,
+    pub must_change_password: bool,
+    pub full_name: String,
 }
 
 pub struct SessionStore(pub Mutex<Option<Session>>);

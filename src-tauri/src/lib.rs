@@ -35,6 +35,10 @@ pub fn run() {
             let pool = tauri::async_runtime::block_on(db::create_pool(&db_path))
                 .expect("Cannot open database");
 
+            // Seed default super admin if no users exist
+            tauri::async_runtime::block_on(services::auth::seed_default_user(&pool))
+                .expect("Cannot seed default user");
+
             app.manage(AppState {
                 pool,
                 session: SessionStore::new(),
@@ -43,27 +47,52 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            // Auth
             commands::auth::get_session,
-            commands::auth::is_first_run,
-            commands::auth::first_run_setup,
             commands::auth::login,
             commands::auth::logout,
+            commands::auth::change_password,
+            commands::auth::list_users,
+            commands::auth::create_user,
+            commands::auth::admin_reset_password,
+            commands::auth::set_user_active,
+            commands::auth::unlock_user,
+            // Master data
             commands::master_data::list_sites,
             commands::master_data::create_site,
+            commands::master_data::update_site,
             commands::master_data::deactivate_site,
             commands::master_data::list_bays,
             commands::master_data::create_bay,
+            commands::master_data::update_bay,
             commands::master_data::deactivate_bay,
             commands::master_data::list_devices,
+            commands::master_data::update_device,
             commands::master_data::deactivate_device,
             commands::master_data::assign_device,
             commands::master_data::list_unmapped_devices,
+            commands::master_data::list_assignment_history,
+            commands::master_data::get_app_settings,
+            commands::master_data::set_app_setting,
+            // Import
             commands::import::import_file,
+            commands::import::list_import_batches,
+            commands::import::get_import_errors,
+            // Transactions
             commands::transactions::get_transactions,
+            commands::transactions::get_transaction_detail,
+            // Alarms
             commands::alarms::get_alarms,
+            commands::alarms::get_alarm_severity_map,
+            commands::alarms::set_alarm_severity,
+            // Dashboard
             commands::dashboard::get_dashboard_kpis,
+            commands::dashboard::get_daily_chart,
+            // Reports
             commands::reports::export_csv,
+            // Backup
             commands::backup::create_backup,
+            // Audit
             commands::audit::get_audit_logs,
         ])
         .run(tauri::generate_context!())

@@ -77,6 +77,67 @@ type TxDbRow = (
     String,
 );
 
+fn map_row(row: TxDbRow, config: &CalcConfig) -> TransactionRow {
+    let (
+        id,
+        transaction_no,
+        transaction_date,
+        start_at,
+        end_at,
+        device_mac,
+        site_name,
+        bay_number,
+        totaliser_start_milli,
+        totaliser_end_milli,
+        preset_milli,
+        tt_comp_milli,
+        ppm_milli,
+        start_epoch,
+        end_epoch,
+        raw_row,
+    ) = row;
+    let calc = match (totaliser_start_milli, totaliser_end_milli) {
+        (Some(s), Some(e)) => Some(calculate(
+            config,
+            s,
+            e,
+            preset_milli,
+            tt_comp_milli,
+            start_epoch,
+            end_epoch,
+        )),
+        _ => None,
+    };
+    TransactionRow {
+        id,
+        transaction_no,
+        transaction_date,
+        start_at,
+        end_at,
+        device_mac,
+        site_name,
+        bay_number,
+        totaliser_start_milli,
+        totaliser_end_milli,
+        preset_milli,
+        tt_comp_milli,
+        ppm_milli,
+        start_epoch,
+        end_epoch,
+        raw_row,
+        calc,
+    }
+}
+
+const TX_SELECT: &str = "SELECT t.id, t.transaction_no, t.transaction_date, t.start_at, t.end_at,
+        d.mac as device_mac, s.name as site_name, b.bay_number,
+        t.totaliser_start_milli, t.totaliser_end_milli, t.preset_milli,
+        t.tt_comp_milli, t.ppm_milli, t.start_epoch, t.end_epoch, t.raw_row
+ FROM transactions t
+ LEFT JOIN devices d ON d.id = t.device_id
+ LEFT JOIN sites s ON s.id = t.site_id
+ LEFT JOIN bays b ON b.id = t.bay_id";
+
 pub async fn list_transactions(
     pool: &SqlitePool,
     filter: &TransactionFilter,
@@ -123,76 +184,11 @@ pub async fn list_transactions(
     let total: (i64,) = sqlx::query_as(&count_sql).fetch_one(pool).await?;
 
     let query_sql = format!(
-        "SELECT t.id, t.transaction_no, t.transaction_date, t.start_at, t.end_at,
-                d.mac as device_mac, s.name as site_name, b.bay_number,
-                t.totaliser_start_milli, t.totaliser_end_milli, t.preset_milli,
-                t.tt_comp_milli, t.ppm_milli, t.start_epoch, t.end_epoch, t.raw_row
-         FROM transactions t
-         LEFT JOIN devices d ON d.id = t.device_id
-         LEFT JOIN sites s ON s.id = t.site_id
-         LEFT JOIN bays b ON b.id = t.bay_id
-         WHERE {where_sql}
-         ORDER BY {sort_col} {sort_dir}
-         LIMIT {page_size} OFFSET {offset}"
+        "{TX_SELECT} WHERE {where_sql} ORDER BY {sort_col} {sort_dir} LIMIT {page_size} OFFSET {offset}"
     );
 
     let db_rows: Vec<TxDbRow> = sqlx::query_as(&query_sql).fetch_all(pool).await?;
-
-    let rows = db_rows
-        .into_iter()
-        .map(
-            |(
-                id,
-                transaction_no,
-                transaction_date,
-                start_at,
-                end_at,
-                device_mac,
-                site_name,
-                bay_number,
-                totaliser_start_milli,
-                totaliser_end_milli,
-                preset_milli,
-                tt_comp_milli,
-                ppm_milli,
-                start_epoch,
-                end_epoch,
-                raw_row,
-            )| {
-                let calc = match (totaliser_start_milli, totaliser_end_milli) {
-                    (Some(s), Some(e)) => Some(calculate(
-                        config,
-                        s,
-                        e,
-                        preset_milli,
-                        tt_comp_milli,
-                        start_epoch,
-                        end_epoch,
-                    )),
-                    _ => None,
-                };
-                TransactionRow {
-                    id,
-                    transaction_no,
-                    transaction_date,
-                    start_at,
-                    end_at,
-                    device_mac,
-                    site_name,
-                    bay_number,
-                    totaliser_start_milli,
-                    totaliser_end_milli,
-                    preset_milli,
-                    tt_comp_milli,
-                    ppm_milli,
-                    start_epoch,
-                    end_epoch,
-                    raw_row,
-                    calc,
-                }
-            },
-        )
-        .collect();
+    let rows = db_rows.into_iter().map(|r| map_row(r, config)).collect();
 
     Ok(TransactionPage {
         rows,
@@ -200,4 +196,17 @@ pub async fn list_transactions(
         page: filter.page,
         page_size,
     })
+}
+
+pub async fn get_transaction_by_id(
+    pool: &SqlitePool,
+    id: &str,
+    config: &CalcConfig,
+) -> Result<TransactionRow, AppError> {
+    let row: Option<TxDbRow> = sqlx::query_as(&format!("{TX_SELECT} WHERE t.id = ?"))
+        .bind(id)
+        .fetch_optional(pool)
+        .await?;
+    row.map(|r| map_row(r, config))
+        .ok_or_else(|| AppError::NotFound(id.to_string()))
 }

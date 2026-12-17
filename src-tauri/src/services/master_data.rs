@@ -40,6 +40,18 @@ pub struct DeviceAssignment {
     pub assigned_by: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct AssignmentHistoryRow {
+    pub id: String,
+    pub device_id: String,
+    pub device_mac: String,
+    pub bay_id: String,
+    pub bay_number: String,
+    pub site_name: String,
+    pub valid_from: String,
+    pub valid_to: Option<String>,
+}
+
 // --- Sites ---
 
 pub async fn list_sites(pool: &SqlitePool) -> Result<Vec<Site>, AppError> {
@@ -79,6 +91,34 @@ pub async fn create_site(
         name: name.to_string(),
         is_active: true,
     })
+}
+
+pub async fn update_site(
+    pool: &SqlitePool,
+    user_id: &str,
+    site_id: &str,
+    name: &str,
+) -> Result<(), AppError> {
+    let rows = sqlx::query("UPDATE sites SET name = ? WHERE id = ?")
+        .bind(name)
+        .bind(site_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(site_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "update_site",
+        Some("sites"),
+        Some(site_id),
+        None,
+        Some(name),
+    )
+    .await?;
+    Ok(())
 }
 
 pub async fn deactivate_site(
@@ -153,6 +193,34 @@ pub async fn create_bay(
     })
 }
 
+pub async fn update_bay(
+    pool: &SqlitePool,
+    user_id: &str,
+    bay_id: &str,
+    bay_number: &str,
+) -> Result<(), AppError> {
+    let rows = sqlx::query("UPDATE bays SET bay_number = ? WHERE id = ?")
+        .bind(bay_number)
+        .bind(bay_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(bay_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "update_bay",
+        Some("bays"),
+        Some(bay_id),
+        None,
+        Some(bay_number),
+    )
+    .await?;
+    Ok(())
+}
+
 pub async fn deactivate_bay(
     pool: &SqlitePool,
     user_id: &str,
@@ -215,6 +283,34 @@ pub async fn upsert_device(pool: &SqlitePool, mac: &str) -> Result<Device, AppEr
     })
 }
 
+pub async fn update_device(
+    pool: &SqlitePool,
+    user_id: &str,
+    device_id: &str,
+    name: Option<&str>,
+) -> Result<(), AppError> {
+    let rows = sqlx::query("UPDATE devices SET name = ? WHERE id = ?")
+        .bind(name)
+        .bind(device_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(device_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "update_device",
+        Some("devices"),
+        Some(device_id),
+        None,
+        name,
+    )
+    .await?;
+    Ok(())
+}
+
 pub async fn deactivate_device(
     pool: &SqlitePool,
     user_id: &str,
@@ -254,10 +350,12 @@ pub async fn assign_device(
 
     // Close any open assignment for this device
     sqlx::query(
-        "UPDATE device_assignment_history SET valid_to = ? WHERE device_id = ? AND valid_to IS NULL"
+        "UPDATE device_assignment_history SET valid_to = ? WHERE device_id = ? AND valid_to IS NULL",
     )
-    .bind(&now).bind(device_id)
-    .execute(&mut *tx).await?;
+    .bind(&now)
+    .bind(device_id)
+    .execute(&mut *tx)
+    .await?;
 
     let id = Uuid::new_v4().to_string();
     sqlx::query(
@@ -305,4 +403,70 @@ pub async fn list_unmapped_devices(pool: &SqlitePool) -> Result<Vec<Device>, App
     )
     .fetch_all(pool)
     .await?)
+}
+
+pub async fn list_assignment_history(
+    pool: &SqlitePool,
+    device_id: Option<&str>,
+) -> Result<Vec<AssignmentHistoryRow>, AppError> {
+    if let Some(did) = device_id {
+        Ok(sqlx::query_as(
+            "SELECT h.id, h.device_id, d.mac as device_mac, h.bay_id,
+                    b.bay_number, s.name as site_name, h.valid_from, h.valid_to
+             FROM device_assignment_history h
+             JOIN devices d ON d.id = h.device_id
+             JOIN bays b ON b.id = h.bay_id
+             JOIN sites s ON s.id = b.site_id
+             WHERE h.device_id = ?
+             ORDER BY h.valid_from DESC",
+        )
+        .bind(did)
+        .fetch_all(pool)
+        .await?)
+    } else {
+        Ok(sqlx::query_as(
+            "SELECT h.id, h.device_id, d.mac as device_mac, h.bay_id,
+                    b.bay_number, s.name as site_name, h.valid_from, h.valid_to
+             FROM device_assignment_history h
+             JOIN devices d ON d.id = h.device_id
+             JOIN bays b ON b.id = h.bay_id
+             JOIN sites s ON s.id = b.site_id
+             ORDER BY h.valid_from DESC
+             LIMIT 200",
+        )
+        .fetch_all(pool)
+        .await?)
+    }
+}
+
+pub async fn get_app_settings(pool: &SqlitePool) -> Result<Vec<(String, String)>, AppError> {
+    Ok(
+        sqlx::query_as("SELECT key, value FROM app_settings ORDER BY key")
+            .fetch_all(pool)
+            .await?,
+    )
+}
+
+pub async fn set_app_setting(
+    pool: &SqlitePool,
+    user_id: &str,
+    key: &str,
+    value: &str,
+) -> Result<(), AppError> {
+    sqlx::query("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)")
+        .bind(key)
+        .bind(value)
+        .execute(pool)
+        .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "update_setting",
+        Some("app_settings"),
+        Some(key),
+        None,
+        Some(value),
+    )
+    .await?;
+    Ok(())
 }

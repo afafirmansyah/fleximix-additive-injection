@@ -2,6 +2,8 @@ use crate::error::AppError;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
+use super::audit;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlarmRow {
     pub id: String,
@@ -14,6 +16,13 @@ pub struct AlarmRow {
     pub bay_number: Option<String>,
     pub severity: Option<String>,
     pub source_transaction_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct SeverityMapRow {
+    pub alarm_type: String,
+    pub alarm_code: String,
+    pub severity: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,19 +119,17 @@ pub async fn list_alarms(pool: &SqlitePool, filter: &AlarmFilter) -> Result<Alar
                 bay_number,
                 severity,
                 source_transaction_id,
-            )| {
-                AlarmRow {
-                    id,
-                    alarm_at,
-                    alarm_type,
-                    alarm_code,
-                    description,
-                    device_mac,
-                    site_name,
-                    bay_number,
-                    severity,
-                    source_transaction_id,
-                }
+            )| AlarmRow {
+                id,
+                alarm_at,
+                alarm_type,
+                alarm_code,
+                description,
+                device_mac,
+                site_name,
+                bay_number,
+                severity,
+                source_transaction_id,
             },
         )
         .collect();
@@ -133,4 +140,46 @@ pub async fn list_alarms(pool: &SqlitePool, filter: &AlarmFilter) -> Result<Alar
         page: filter.page,
         page_size,
     })
+}
+
+pub async fn list_severity_map(pool: &SqlitePool) -> Result<Vec<SeverityMapRow>, AppError> {
+    Ok(
+        sqlx::query_as("SELECT alarm_type, alarm_code, severity FROM alarm_severity_map ORDER BY alarm_type, alarm_code")
+            .fetch_all(pool)
+            .await?,
+    )
+}
+
+pub async fn set_severity(
+    pool: &SqlitePool,
+    user_id: &str,
+    alarm_type: &str,
+    alarm_code: &str,
+    severity: &str,
+) -> Result<(), AppError> {
+    let valid = ["info", "warning", "critical"];
+    if !valid.contains(&severity) {
+        return Err(AppError::Validation(format!(
+            "Invalid severity: {severity}"
+        )));
+    }
+    sqlx::query(
+        "INSERT OR REPLACE INTO alarm_severity_map (alarm_type, alarm_code, severity) VALUES (?, ?, ?)",
+    )
+    .bind(alarm_type)
+    .bind(alarm_code)
+    .bind(severity)
+    .execute(pool)
+    .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "set_alarm_severity",
+        Some("alarm_severity_map"),
+        None,
+        None,
+        Some(severity),
+    )
+    .await?;
+    Ok(())
 }

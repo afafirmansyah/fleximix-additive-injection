@@ -1,5 +1,5 @@
 use crate::error::AppError;
-use crate::services::import::{self, ImportSummary, ParserSettings};
+use crate::services::import::{self, ImportBatch, ImportError, ImportSummary, ParserSettings};
 use crate::AppState;
 use tauri::State;
 
@@ -23,4 +23,23 @@ pub async fn import_file(
         &settings,
     )
     .await
+}
+
+#[tauri::command]
+pub async fn list_import_batches(
+    state: State<'_, AppState>,
+    page: i64,
+    page_size: i64,
+) -> Result<Vec<ImportBatch>, AppError> {
+    state.session.require()?;
+    import::list_batches(&state.pool, page, page_size).await
+}
+
+#[tauri::command]
+pub async fn get_import_errors(
+    state: State<'_, AppState>,
+    file_id: String,
+) -> Result<Vec<ImportError>, AppError> {
+    state.session.require()?;
+    import::get_errors(&state.pool, &file_id).await
 }

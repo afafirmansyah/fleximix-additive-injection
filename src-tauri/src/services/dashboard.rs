@@ -16,6 +16,14 @@ pub struct DashboardKpis {
     pub recent_imports: i64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct DailyChartRow {
+    pub date: String,
+    pub transaction_count: i64,
+    pub total_issued_milli: i64,
+    pub alarm_count: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DashboardFilter {
     pub date_from: Option<String>,
@@ -80,8 +88,10 @@ pub async fn get_kpis(
 
     let unmapped: (i64,) = sqlx::query_as(
         "SELECT COUNT(*) FROM devices d
-         WHERE NOT EXISTS (SELECT 1 FROM device_assignment_history h WHERE h.device_id = d.id AND h.valid_to IS NULL)"
-    ).fetch_one(pool).await?;
+         WHERE NOT EXISTS (SELECT 1 FROM device_assignment_history h WHERE h.device_id = d.id AND h.valid_to IS NULL)",
+    )
+    .fetch_one(pool)
+    .await?;
 
     let recent_imports: (i64,) = sqlx::query_as(
         "SELECT COUNT(*) FROM import_batches WHERE created_at >= datetime('now', '-7 days')",
@@ -101,4 +111,35 @@ pub async fn get_kpis(
         unmapped_devices: unmapped.0,
         recent_imports: recent_imports.0,
     })
+}
+
+pub async fn get_daily_chart_data(
+    pool: &SqlitePool,
+    filter: &DashboardFilter,
+) -> Result<Vec<DailyChartRow>, AppError> {
+    let mut where_tx = vec!["1=1".to_string()];
+    if let Some(ref d) = filter.date_from {
+        where_tx.push(format!("transaction_date >= '{d}'"));
+    }
+    if let Some(ref d) = filter.date_to {
+        where_tx.push(format!("transaction_date <= '{d}'"));
+    }
+    if let Some(ref s) = filter.site_id {
+        where_tx.push(format!("site_id = '{s}'"));
+    }
+    let where_sql = where_tx.join(" AND ");
+
+    Ok(sqlx::query_as(&format!(
+        "SELECT transaction_date as date,
+                COUNT(*) as transaction_count,
+                COALESCE(SUM(totaliser_end_milli - totaliser_start_milli), 0) as total_issued_milli,
+                0 as alarm_count
+         FROM transactions
+         WHERE {where_sql}
+         GROUP BY transaction_date
+         ORDER BY transaction_date
+         LIMIT 90"
+    ))
+    .fetch_all(pool)
+    .await?)
 }
