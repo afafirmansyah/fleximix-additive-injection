@@ -1,59 +1,89 @@
 @import "tailwindcss";
-@import "../flatpickr-custom.css";
+@import "flatpickr/dist/flatpickr.min.css";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tailwind v4 requires @theme to map CSS variables → utility classes.
+   Without this, bg-card / bg-background / text-foreground etc. produce nothing.
+───────────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-background:        hsl(var(--background));
+  --color-foreground:        hsl(var(--foreground));
+  --color-card:              hsl(var(--card));
+  --color-card-foreground:   hsl(var(--card-foreground));
+  --color-popover:           hsl(var(--popover));
+  --color-popover-foreground:hsl(var(--popover-foreground));
+  --color-primary:           hsl(var(--primary));
+  --color-primary-foreground:hsl(var(--primary-foreground));
+  --color-secondary:         hsl(var(--secondary));
+  --color-secondary-foreground:hsl(var(--secondary-foreground));
+  --color-muted:             hsl(var(--muted));
+  --color-muted-foreground:  hsl(var(--muted-foreground));
+  --color-accent:            hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive:       hsl(var(--destructive));
+  --color-destructive-foreground:hsl(var(--destructive-foreground));
+  --color-border:            hsl(var(--border));
+  --color-input:             hsl(var(--input));
+  --color-ring:              hsl(var(--ring));
+  --color-sidebar:           hsl(var(--sidebar));
+  --color-sidebar-border:    hsl(var(--sidebar-border));
+  --radius-DEFAULT:          var(--radius);
+}
 
 @layer base {
   :root {
-    --background: 0 0% 98%;
-    --foreground: 220 13% 13%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 13% 13%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 13% 13%;
-    --primary: 350 93% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 220 13% 30%;
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 220 14% 92%;
+    --background:        0 0% 100%;
+    --foreground:        220 13% 13%;
+    --card:              0 0% 100%;
+    --card-foreground:   220 13% 13%;
+    --popover:           0 0% 100%;
+    --popover-foreground:220 13% 13%;
+    --primary:           350 93% 45%;
+    --primary-foreground:0 0% 100%;
+    --secondary:         220 14% 94%;
+    --secondary-foreground:220 13% 30%;
+    --muted:             220 14% 94%;
+    --muted-foreground:  220 9% 46%;
+    --accent:            220 14% 92%;
     --accent-foreground: 220 13% 20%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
-    --ring: 350 93% 45%;
-    --radius: 0.375rem;
-    --sidebar: 220 20% 97%;
-    --sidebar-border: 220 13% 88%;
+    --destructive:       0 84% 60%;
+    --destructive-foreground:0 0% 100%;
+    --border:            220 13% 88%;
+    --input:             220 13% 88%;
+    --ring:              350 93% 45%;
+    --radius:            0.375rem;
+    --sidebar:           220 20% 97%;
+    --sidebar-border:    220 13% 88%;
   }
 
   .dark {
-    --background: 222 20% 10%;
-    --foreground: 210 20% 92%;
-    --card: 222 20% 13%;
-    --card-foreground: 210 20% 92%;
-    --popover: 222 20% 13%;
-    --popover-foreground: 210 20% 92%;
-    --primary: 350 93% 55%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 222 20% 18%;
-    --secondary-foreground: 210 20% 80%;
-    --muted: 222 20% 18%;
-    --muted-foreground: 215 15% 55%;
-    --accent: 222 20% 20%;
+    --background:        222 20% 10%;
+    --foreground:        210 20% 92%;
+    --card:              222 20% 13%;
+    --card-foreground:   210 20% 92%;
+    --popover:           222 20% 13%;
+    --popover-foreground:210 20% 92%;
+    --primary:           350 93% 55%;
+    --primary-foreground:0 0% 100%;
+    --secondary:         222 20% 18%;
+    --secondary-foreground:210 20% 80%;
+    --muted:             222 20% 18%;
+    --muted-foreground:  215 15% 55%;
+    --accent:            222 20% 20%;
     --accent-foreground: 210 20% 90%;
-    --destructive: 0 63% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 222 20% 22%;
-    --input: 222 20% 22%;
-    --ring: 350 93% 55%;
-    --sidebar: 222 22% 11%;
-    --sidebar-border: 222 20% 20%;
+    --destructive:       0 63% 45%;
+    --destructive-foreground:0 0% 100%;
+    --border:            222 20% 22%;
+    --input:             222 20% 22%;
+    --ring:              350 93% 55%;
+    --sidebar:           222 22% 11%;
+    --sidebar-border:    222 20% 20%;
   }
 }
 
 @layer base {
   * { border-color: hsl(var(--border)); box-sizing: border-box; }
+
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
@@ -62,12 +92,17 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
+
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
-  /* Native select/input dark mode */
-  select, input, textarea {
+  /* Native form elements — always use theme colors */
+  input, textarea {
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
+  }
+  select {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--card));
   }
   select option {
     background-color: hsl(var(--card));
@@ -84,95 +119,179 @@
 ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 
-/* ── Flatpickr brand theme overrides ── */
+/* ── Flatpickr: restore original custom CSS layout/sizing, override colors ── */
+
 .flatpickr-calendar {
-  background: hsl(var(--card)) !important;
-  border-color: hsl(var(--border)) !important;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+    font-family: Tahoma, sans-serif !important;
+    font-weight: 500 !important;
+    border: 1px solid hsl(var(--border)) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12) !important;
+    font-size: 13px !important;
+    width: 307.875px !important;
+    z-index: 99999 !important;
+    position: absolute !important;
+    background: hsl(var(--card)) !important;
 }
 
-.flatpickr-months {
-  background: hsl(var(--muted)) !important;
-  border-bottom-color: hsl(var(--border)) !important;
+.dayContainer,
+.flatpickr-days {
+    width: 307.875px !important;
+    min-width: 307.875px !important;
+    max-width: 307.875px !important;
 }
 
-.flatpickr-months .flatpickr-month,
-.flatpickr-current-month .flatpickr-monthDropdown-months,
-.numInputWrapper input {
-  color: hsl(var(--foreground)) !important;
-  background: transparent !important;
-}
-
-.flatpickr-weekday {
-  color: hsl(var(--muted-foreground)) !important;
-  background: hsl(var(--muted)) !important;
-}
+.dayContainer { justify-content: flex-start !important; }
+span.flatpickr-weekday { flex: 1 !important; }
 
 .flatpickr-day {
-  color: hsl(var(--foreground)) !important;
+    width: 14.2857143% !important;
+    flex-basis: 14.2857143% !important;
+    max-width: 14.2857143% !important;
+    box-sizing: border-box !important;
+}
+
+/* Month navigation */
+.flatpickr-months {
+    background: hsl(var(--muted)) !important;
+    border-bottom: 1px solid hsl(var(--border)) !important;
+}
+
+.flatpickr-months .flatpickr-month {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: hsl(var(--foreground)) !important;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: hsl(var(--foreground)) !important;
+    background: transparent !important;
+}
+
+.numInputWrapper input {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: hsl(var(--foreground)) !important;
+    background: transparent !important;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    padding-top: 6px !important;
+}
+
+.flatpickr-months .flatpickr-prev-month svg,
+.flatpickr-months .flatpickr-next-month svg {
+    fill: hsl(var(--muted-foreground)) !important;
+    transition: fill 0.15s !important;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: #db0b31 !important;
+}
+
+/* Weekday headers */
+.flatpickr-weekday {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    color: hsl(var(--muted-foreground)) !important;
+    text-transform: uppercase !important;
+    background: hsl(var(--muted)) !important;
+}
+
+/* Days */
+.flatpickr-day {
+    height: 39px !important;
+    line-height: 39px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: hsl(var(--foreground)) !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    transition: all 0.12s ease !important;
 }
 
 .flatpickr-day:hover {
-  background: hsl(var(--accent)) !important;
-  color: hsl(var(--accent-foreground)) !important;
+    background: hsl(var(--accent)) !important;
+    color: hsl(var(--accent-foreground)) !important;
 }
 
 .flatpickr-day.prevMonthDay,
 .flatpickr-day.nextMonthDay {
-  color: hsl(var(--muted-foreground)) !important;
-  opacity: 0.5;
+    color: hsl(var(--muted-foreground)) !important;
+    opacity: 0.5;
+}
+
+.flatpickr-day.flatpickr-disabled,
+.flatpickr-day.flatpickr-disabled:hover {
+    color: hsl(var(--muted-foreground)) !important;
+    opacity: 0.3;
+    background: transparent !important;
 }
 
 /* Today: brand red tint */
 .flatpickr-calendar .flatpickr-day.today {
-  background: rgba(219, 11, 49, 0.1) !important;
-  color: #db0b31 !important;
-  font-weight: 700 !important;
+    background: rgba(219, 11, 49, 0.10) !important;
+    color: #db0b31 !important;
+    font-weight: 700 !important;
 }
 .flatpickr-calendar .flatpickr-day.today:hover {
-  background: rgba(219, 11, 49, 0.2) !important;
+    background: rgba(219, 11, 49, 0.20) !important;
+    color: #db0b31 !important;
 }
 
 /* Selected: brand red */
 .flatpickr-calendar .flatpickr-day.selected,
 .flatpickr-calendar .flatpickr-day.selected:hover,
-.flatpickr-calendar .flatpickr-day.selected:focus,
+.flatpickr-calendar .flatpickr-day.selected:focus {
+    background: #db0b31 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px rgba(219, 11, 49, 0.40) !important;
+    border: none !important;
+}
+
+/* Range: start */
 .flatpickr-calendar .flatpickr-day.startRange,
 .flatpickr-calendar .flatpickr-day.startRange:hover,
+.flatpickr-calendar .flatpickr-day.startRange:focus {
+    background: #db0b31 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    border-radius: 6px 0 0 6px !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* Range: end */
 .flatpickr-calendar .flatpickr-day.endRange,
-.flatpickr-calendar .flatpickr-day.endRange:hover {
-  background: #db0b31 !important;
-  color: #fff !important;
-  font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(219,11,49,0.35) !important;
-  border: none !important;
+.flatpickr-calendar .flatpickr-day.endRange:hover,
+.flatpickr-calendar .flatpickr-day.endRange:focus {
+    background: #b80929 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    border-radius: 0 6px 6px 0 !important;
+    box-shadow: none !important;
+    border: none !important;
 }
 
-.flatpickr-calendar .flatpickr-day.startRange {
-  border-radius: 6px 0 0 6px !important;
-}
-.flatpickr-calendar .flatpickr-day.endRange {
-  border-radius: 0 6px 6px 0 !important;
-}
 .flatpickr-calendar .flatpickr-day.startRange.endRange {
-  border-radius: 6px !important;
+    border-radius: 6px !important;
+    background: #db0b31 !important;
 }
 
-/* In-range: light red tint */
+/* Range: in-between */
 .flatpickr-calendar .flatpickr-day.inRange {
-  background: rgba(219, 11, 49, 0.08) !important;
-  color: hsl(var(--foreground)) !important;
-  border-radius: 0 !important;
-  box-shadow: -5px 0 0 rgba(219,11,49,0.08), 5px 0 0 rgba(219,11,49,0.08) !important;
-  border: none !important;
+    background: rgba(219, 11, 49, 0.08) !important;
+    color: hsl(var(--foreground)) !important;
+    border-radius: 0 !important;
+    box-shadow: -5px 0 0 rgba(219,11,49,0.08), 5px 0 0 rgba(219,11,49,0.08) !important;
+    border: none !important;
 }
-
-/* Nav arrows */
-.flatpickr-months .flatpickr-prev-month svg,
-.flatpickr-months .flatpickr-next-month svg {
-  fill: hsl(var(--muted-foreground)) !important;
-}
-.flatpickr-months .flatpickr-prev-month:hover svg,
-.flatpickr-months .flatpickr-next-month:hover svg {
-  fill: #db0b31 !important;
+.flatpickr-calendar .flatpickr-day.inRange:hover {
+    background: rgba(219, 11, 49, 0.14) !important;
+    box-shadow: -5px 0 0 rgba(219,11,49,0.14), 5px 0 0 rgba(219,11,49,0.14) !important;
 }

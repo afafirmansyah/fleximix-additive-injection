@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import flatpickr from "flatpickr";
 import type { Instance } from "flatpickr/dist/types/instance";
-import "flatpickr/dist/flatpickr.min.css";
+/* flatpickr base CSS is loaded via index.css to allow theme overrides */
 import { Calendar } from "lucide-react";
 
 interface Props {
