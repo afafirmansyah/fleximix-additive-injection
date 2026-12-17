@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { api, type AlarmRow, type AlarmFilter, type AlarmPage } from "@/lib/api";
+import { api, type AlarmRow, type AlarmFilter, type AlarmPage, type Site, type Device } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Pagination, SeverityBadge } from "@/components/ui";
-import { Search } from "lucide-react";
+import DateRangePicker from "@/components/DateRangePicker";
+import { Search, X } from "lucide-react";
 
 const DEFAULT_FILTER: AlarmFilter = {
   date_from: null, date_to: null, site_id: null, device_id: null, severity: null,
@@ -13,6 +14,14 @@ export default function Alarms() {
   const [filter, setFilter] = useState<AlarmFilter>(DEFAULT_FILTER);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);
+
+  useEffect(() => {
+    Promise.all([api.listSites(), api.listDevices()])
+      .then(([s, d]) => { setSites(s); setDevices(d); })
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async (f: AlarmFilter) => {
     setLoading(true); setError(null);
@@ -22,6 +31,8 @@ export default function Alarms() {
   }, []);
 
   useEffect(() => { load(filter); }, [filter, load]);
+
+  const hasActiveFilter = !!(filter.date_from || filter.date_to || filter.site_id || filter.device_id || filter.severity);
 
   return (
     <div className="p-6 space-y-4">
@@ -33,36 +44,64 @@ export default function Alarms() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-end">
+      <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap gap-3 items-end">
+        <DateRangePicker
+          label="Date Range"
+          from={filter.date_from ?? null}
+          to={filter.date_to ?? null}
+          onChange={(from, to) => setFilter(f => ({ ...f, page: 1, date_from: from, date_to: to }))}
+        />
+
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">From</label>
-          <input type="date" value={filter.date_from ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, date_from: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+          <label className="block text-xs text-muted-foreground">Site</label>
+          <select
+            value={filter.site_id ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, site_id: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">All Sites</option>
+            {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
         </div>
+
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">To</label>
-          <input type="date" value={filter.date_to ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, date_to: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+          <label className="block text-xs text-muted-foreground">Device</label>
+          <select
+            value={filter.device_id ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, device_id: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">All Devices</option>
+            {devices.map(d => <option key={d.id} value={d.id}>{d.name ?? d.mac}</option>)}
+          </select>
         </div>
+
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">Severity</label>
-          <select value={filter.severity ?? ""}
+          <label className="block text-xs text-muted-foreground">Severity</label>
+          <select
+            value={filter.severity ?? ""}
             onChange={e => setFilter(f => ({ ...f, page: 1, severity: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring">
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
             <option value="">All</option>
             <option value="critical">Critical</option>
             <option value="warning">Warning</option>
             <option value="info">Info</option>
           </select>
         </div>
-        <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
-          className="h-8 px-3 rounded border border-input text-xs hover:bg-accent">Clear</button>
-        <button onClick={() => load(filter)}
-          className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
-          <Search size={12} /> Search
-        </button>
+
+        <div className="flex gap-2 items-end">
+          {hasActiveFilter && (
+            <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
+              className="h-8 px-2.5 rounded border border-input text-xs hover:bg-accent flex items-center gap-1">
+              <X size={11} /> Clear
+            </button>
+          )}
+          <button onClick={() => load(filter)}
+            className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
+            <Search size={12} /> Search
+          </button>
+        </div>
       </div>
 
       {/* Table */}

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { api, type TransactionRow, type TransactionFilter, type TransactionPage } from "@/lib/api";
+import { api, type TransactionRow, type TransactionFilter, type TransactionPage, type Site, type Bay, type Device } from "@/lib/api";
 import {
   LoadingState, ErrorState, EmptyState, Pagination, Badge, Modal, Button,
 } from "@/components/ui";
-import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle } from "lucide-react";
+import DateRangePicker from "@/components/DateRangePicker";
+import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle, X } from "lucide-react";
 
 const DEFAULT_FILTER: TransactionFilter = {
   date_from: null, date_to: null, site_id: null, bay_id: null, device_id: null,
@@ -29,6 +30,18 @@ export default function Transactions() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<TransactionRow | null>(null);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [bays, setBays] = useState<Bay[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);
+
+  useEffect(() => {
+    Promise.all([api.listSites(), api.listBays(), api.listDevices()])
+      .then(([s, b, d]) => { setSites(s); setBays(b); setDevices(d); })
+      .catch(() => {});
+  }, []);
+
+  // Filter bays by selected site
+  const filteredBays = filter.site_id ? bays.filter(b => b.site_id === filter.site_id) : bays;
 
   const load = useCallback(async (f: TransactionFilter) => {
     setLoading(true); setError(null);
@@ -61,6 +74,12 @@ export default function Transactions() {
     );
   }
 
+  function clearFilter() {
+    setFilter({ ...DEFAULT_FILTER });
+  }
+
+  const hasActiveFilter = !!(filter.date_from || filter.date_to || filter.site_id || filter.bay_id || filter.device_id);
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -73,27 +92,62 @@ export default function Transactions() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-end">
+      <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap gap-3 items-end">
+        <DateRangePicker
+          label="Date Range"
+          from={filter.date_from ?? null}
+          to={filter.date_to ?? null}
+          onChange={(from, to) => setFilter(f => ({ ...f, page: 1, date_from: from, date_to: to }))}
+        />
+
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">From</label>
-          <input type="date" value={filter.date_from ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, date_from: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+          <label className="block text-xs text-muted-foreground">Site</label>
+          <select
+            value={filter.site_id ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, site_id: e.target.value || null, bay_id: null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">All Sites</option>
+            {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
         </div>
+
         <div className="space-y-1">
-          <label className="text-xs text-muted-foreground">To</label>
-          <input type="date" value={filter.date_to ?? ""}
-            onChange={e => setFilter(f => ({ ...f, page: 1, date_to: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+          <label className="block text-xs text-muted-foreground">Bay</label>
+          <select
+            value={filter.bay_id ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, bay_id: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">All Bays</option>
+            {filteredBays.map(b => <option key={b.id} value={b.id}>{b.bay_number}</option>)}
+          </select>
         </div>
-        <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
-          className="h-8 px-3 rounded border border-input text-xs hover:bg-accent">
-          Clear
-        </button>
-        <button onClick={() => load(filter)}
-          className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
-          <Search size={12} /> Search
-        </button>
+
+        <div className="space-y-1">
+          <label className="block text-xs text-muted-foreground">Device</label>
+          <select
+            value={filter.device_id ?? ""}
+            onChange={e => setFilter(f => ({ ...f, page: 1, device_id: e.target.value || null }))}
+            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="">All Devices</option>
+            {devices.map(d => <option key={d.id} value={d.id}>{d.name ?? d.mac}</option>)}
+          </select>
+        </div>
+
+        <div className="flex gap-2 items-end">
+          {hasActiveFilter && (
+            <button onClick={clearFilter}
+              className="h-8 px-2.5 rounded border border-input text-xs hover:bg-accent flex items-center gap-1">
+              <X size={11} /> Clear
+            </button>
+          )}
+          <button onClick={() => load(filter)}
+            className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
+            <Search size={12} /> Search
+          </button>
+        </div>
       </div>
 
       {/* Table */}

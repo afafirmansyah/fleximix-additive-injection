@@ -19,7 +19,7 @@ export const api = {
 
   // Master data
   listSites: () => invoke<Site[]>("list_sites"),
-  createSite: (company_id: string, name: string) => invoke<Site>("create_site", { company_id, name }),
+  createSite: (name: string) => invoke<Site>("create_site", { name }),
   updateSite: (site_id: string, name: string) => invoke<void>("update_site", { site_id, name }),
   deactivateSite: (site_id: string) => invoke<void>("deactivate_site", { site_id }),
   listBays: (site_id?: string) => invoke<Bay[]>("list_bays", { site_id: site_id ?? null }),

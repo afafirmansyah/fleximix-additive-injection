@@ -31,8 +31,7 @@ export default function Sites() {
     setSaving(true); setFormError(null);
     try {
       if (modal === "create") {
-        // Use a placeholder company_id — in a real setup this would be selected
-        await api.createSite("default", name.trim());
+        await api.createSite(name.trim());
         showToast("Site created", "success");
       } else if (editing) {
         await api.updateSite(editing.id, name.trim());

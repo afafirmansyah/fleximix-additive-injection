@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@/lib/invoke";
 import { useAuth } from "./useAuth";
-import HectronicIcon from "@/components/HectronicIcon";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 
 export default function ChangePassword() {
   const { session, refresh } = useAuth();
@@ -37,15 +36,19 @@ export default function ChangePassword() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-8">
       <div className="w-full max-w-sm">
-        <div className="flex items-center gap-2 mb-6">
-          <HectronicIcon size={28} className="text-foreground" />
-          <span className="font-bold text-foreground">FlexiDose</span>
-        </div>
-        <h2 className="text-xl font-bold mb-1">Change Password Required</h2>
+        {!session?.must_change_password && (
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-5"
+          >
+            <ArrowLeft size={14} /> Back
+          </button>
+        )}
+        <h2 className="text-xl font-bold mb-1">Change Password</h2>
         <p className="text-sm text-muted-foreground mb-6">
           {session?.must_change_password
             ? "You must set a new password before continuing."
-            : "Update your password."}
+            : "Update your account password."}
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">

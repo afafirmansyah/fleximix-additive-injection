@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
-import HectronicIcon from "@/components/HectronicIcon";
 import logoBlack from "@/assets/brand/Hectronic Logo Black.png";
 import logoWhite from "@/assets/brand/Hectronic Logo White.png";
 import { Eye, EyeOff, Lock, User } from "lucide-react";
@@ -21,7 +20,6 @@ export default function Login() {
     localStorage.setItem("theme", dark ? "dark" : "light");
   }, [dark]);
 
-  // Redirect if already logged in
   useEffect(() => {
     if (!loading && session) {
       navigate(session.must_change_password ? "/change-password" : "/", { replace: true });
@@ -53,9 +51,8 @@ export default function Login() {
     <div className="min-h-screen flex bg-background">
       {/* Left panel – brand */}
       <div className="hidden lg:flex flex-col justify-between w-[420px] bg-[#db0b31] p-10 shrink-0">
-        <div className="flex items-center gap-3">
-          <HectronicIcon size={36} className="text-white" />
-          <span className="text-white font-bold text-xl tracking-tight">Hectronic</span>
+        <div>
+          <img src={logoWhite} alt="Hectronic" className="h-8 object-contain" />
         </div>
         <div>
           <h1 className="text-white text-3xl font-bold leading-tight mb-3">
@@ -65,12 +62,11 @@ export default function Login() {
             Offline additive dosing transaction management and reporting system.
           </p>
         </div>
-        <p className="text-white/40 text-xs">© {new Date().getFullYear()} Hectronic GmbH</p>
+        <p className="text-white/40 text-xs">© {new Date().getFullYear()} Hectronic India Pvt Ltd</p>
       </div>
 
       {/* Right panel – form */}
       <div className="flex-1 flex flex-col items-center justify-center p-8">
-        {/* Theme toggle */}
         <button
           onClick={() => setDark((d) => !d)}
           className="absolute top-4 right-4 p-2 rounded text-muted-foreground hover:bg-accent"
@@ -102,7 +98,6 @@ export default function Login() {
                   autoFocus
                   autoComplete="username"
                   required
-                  placeholder="hectronic"
                 />
               </div>
             </div>
@@ -150,11 +145,6 @@ export default function Login() {
               {submitting ? "Signing in…" : "Sign In"}
             </button>
           </form>
-
-          <p className="mt-8 text-xs text-muted-foreground text-center">
-            Default: <code className="bg-muted px-1 rounded">hectronic</code> /{" "}
-            <code className="bg-muted px-1 rounded">FleetAccess1$</code>
-          </p>
         </div>
       </div>
     </div>

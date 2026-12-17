@@ -9,7 +9,7 @@ import { useAuth, ROLE_LABELS, canImport, canManageMaster, canManageUsers, canSe
 import HectronicIcon from "@/components/HectronicIcon";
 import logoBlack from "@/assets/brand/Hectronic Logo Black.png";
 import logoWhite from "@/assets/brand/Hectronic Logo White.png";
-import { ToastContainer } from "@/components/ui";
+import { ToastContainer, ConfirmDialog } from "@/components/ui";
 
 interface NavItem {
   to: string;
@@ -51,6 +51,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 export default function Layout() {
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar") === "collapsed");
+  const [logoutConfirm, setLogoutConfirm] = useState(false);
   const { session, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -64,6 +65,7 @@ export default function Layout() {
   }, [collapsed]);
 
   async function handleLogout() {
+    setLogoutConfirm(false);
     await logout();
     navigate("/login", { replace: true });
   }
@@ -80,10 +82,13 @@ export default function Layout() {
         style={{ background: "hsl(var(--sidebar))", borderColor: "hsl(var(--sidebar-border))" }}
       >
         {/* Logo */}
-        <div className={`flex items-center border-b h-12 shrink-0 ${collapsed ? "justify-center px-0" : "px-4 gap-2"}`}
-          style={{ borderColor: "hsl(var(--sidebar-border))" }}>
-          <HectronicIcon size={22} className="text-foreground shrink-0" />
-          {!collapsed && (
+        <div
+          className={`flex items-center border-b h-12 shrink-0 ${collapsed ? "justify-center px-0" : "px-4"}`}
+          style={{ borderColor: "hsl(var(--sidebar-border))" }}
+        >
+          {collapsed ? (
+            <HectronicIcon size={22} className="text-foreground shrink-0" />
+          ) : (
             <img
               src={dark ? logoWhite : logoBlack}
               alt="Hectronic"
@@ -151,7 +156,7 @@ export default function Layout() {
               {dark ? <Sun size={14} /> : <Moon size={14} />}
             </button>
             <button
-              onClick={handleLogout}
+              onClick={() => setLogoutConfirm(true)}
               className="p-1.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
               title="Logout"
             >
@@ -176,6 +181,16 @@ export default function Layout() {
       </div>
 
       <ToastContainer />
+
+      <ConfirmDialog
+        open={logoutConfirm}
+        onClose={() => setLogoutConfirm(false)}
+        onConfirm={handleLogout}
+        title="Sign Out"
+        message="Are you sure you want to sign out?"
+        confirmLabel="Sign Out"
+        variant="danger"
+      />
     </div>
   );
 }

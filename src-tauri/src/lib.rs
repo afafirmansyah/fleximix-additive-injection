@@ -35,7 +35,9 @@ pub fn run() {
             let pool = tauri::async_runtime::block_on(db::create_pool(&db_path))
                 .expect("Cannot open database");
 
-            // Seed default super admin if no users exist
+            // Seed default company + super admin if not present
+            tauri::async_runtime::block_on(services::master_data::seed_default_company(&pool))
+                .expect("Cannot seed default company");
             tauri::async_runtime::block_on(services::auth::seed_default_user(&pool))
                 .expect("Cannot seed default user");
 

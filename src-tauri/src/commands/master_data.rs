@@ -1,6 +1,6 @@
 use crate::error::AppError;
 use crate::services::master_data::{
-    self, AssignmentHistoryRow, Bay, Device, DeviceAssignment, Site,
+    self, AssignmentHistoryRow, Bay, Device, DeviceAssignment, Site, DEFAULT_COMPANY_ID,
 };
 use crate::AppState;
 use tauri::State;
@@ -12,13 +12,9 @@ pub async fn list_sites(state: State<'_, AppState>) -> Result<Vec<Site>, AppErro
 }
 
 #[tauri::command]
-pub async fn create_site(
-    state: State<'_, AppState>,
-    company_id: String,
-    name: String,
-) -> Result<Site, AppError> {
+pub async fn create_site(state: State<'_, AppState>, name: String) -> Result<Site, AppError> {
     let s = state.session.require_role(&["super_admin", "admin"])?;
-    master_data::create_site(&state.pool, &s.user_id, &company_id, &name).await
+    master_data::create_site(&state.pool, &s.user_id, DEFAULT_COMPANY_ID, &name).await
 }
 
 #[tauri::command]

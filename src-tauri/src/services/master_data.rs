@@ -439,6 +439,16 @@ pub async fn list_assignment_history(
     }
 }
 
+pub const DEFAULT_COMPANY_ID: &str = "default";
+
+pub async fn seed_default_company(pool: &SqlitePool) -> Result<(), AppError> {
+    sqlx::query("INSERT OR IGNORE INTO companies (id, name) VALUES (?, 'Default')")
+        .bind(DEFAULT_COMPANY_ID)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn get_app_settings(pool: &SqlitePool) -> Result<Vec<(String, String)>, AppError> {
     Ok(
         sqlx::query_as("SELECT key, value FROM app_settings ORDER BY key")
