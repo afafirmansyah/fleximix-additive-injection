@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Device, type Bay, type Site, type AssignmentHistoryRow } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
-import { Plus, Pencil, PowerOff, Link, History, RefreshCw } from "lucide-react";
+import { Plus, Pencil, PowerOff, Link, History, RefreshCw, Trash2 } from "lucide-react";
 
 export default function Devices() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -27,6 +27,7 @@ export default function Devices() {
   const [history, setHistory] = useState<AssignmentHistoryRow[]>([]);
 
   const [deactivating, setDeactivating] = useState<Device | null>(null);
+  const [deleting, setDeleting] = useState<Device | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -81,6 +82,19 @@ export default function Devices() {
     if (!deactivating) return;
     try { await api.deactivateDevice(deactivating.id); showToast("Device deactivated", "info"); setDeactivating(null); load(); }
     catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    try {
+      await api.deleteDevice(deleting.id);
+      showToast("Device deleted", "success");
+      setDeleting(null); load();
+    } catch (e: unknown) {
+      const msg = (e as { message?: string }).message ?? "Failed";
+      showToast(msg, "error");
+      setDeleting(null);
+    }
   }
 
   async function doReactivate(d: Device) {
@@ -173,6 +187,10 @@ export default function Devices() {
                             <RefreshCw size={14} />
                           </button>
                         )}
+                        <button onClick={() => setDeleting(d)}
+                          className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -251,6 +269,10 @@ export default function Devices() {
 
       <ConfirmDialog open={!!deactivating} onClose={() => setDeactivating(null)} onConfirm={doDeactivate}
         title="Deactivate Device" message={`Deactivate device ${deactivating?.mac}?`} confirmLabel="Deactivate" />
+
+      <ConfirmDialog open={!!deleting} onClose={() => setDeleting(null)} onConfirm={doDelete}
+        title="Delete Device" message={`Permanently delete device ${deleting?.mac}? Blocked if transactions or alarms exist.`}
+        confirmLabel="Delete" variant="danger" />
     </div>
   );
 }

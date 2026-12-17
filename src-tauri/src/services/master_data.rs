@@ -169,6 +169,39 @@ pub async fn reactivate_site(
     Ok(())
 }
 
+pub async fn delete_site(pool: &SqlitePool, user_id: &str, site_id: &str) -> Result<(), AppError> {
+    // Block if any bays reference this site
+    let bay_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM bays WHERE site_id = ?")
+        .bind(site_id)
+        .fetch_one(pool)
+        .await?;
+    if bay_count.0 > 0 {
+        return Err(AppError::Conflict(format!(
+            "Cannot delete: site has {} bay(s). Deactivate instead, or delete all bays first.",
+            bay_count.0
+        )));
+    }
+    let rows = sqlx::query("DELETE FROM sites WHERE id = ?")
+        .bind(site_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(site_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "delete_site",
+        Some("sites"),
+        Some(site_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
 // --- Bays ---
 
 pub async fn list_bays(pool: &SqlitePool, site_id: Option<&str>) -> Result<Vec<Bay>, AppError> {
@@ -282,6 +315,50 @@ pub async fn reactivate_bay(
         pool,
         Some(user_id),
         "reactivate_bay",
+        Some("bays"),
+        Some(bay_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
+pub async fn delete_bay(pool: &SqlitePool, user_id: &str, bay_id: &str) -> Result<(), AppError> {
+    // Block if any transactions or assignments reference this bay
+    let tx_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM transactions WHERE bay_id = ?")
+        .bind(bay_id)
+        .fetch_one(pool)
+        .await?;
+    if tx_count.0 > 0 {
+        return Err(AppError::Conflict(format!(
+            "Cannot delete: bay has {} transaction(s). Deactivate instead.",
+            tx_count.0
+        )));
+    }
+    let assign_count: (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM device_assignment_history WHERE bay_id = ?")
+            .bind(bay_id)
+            .fetch_one(pool)
+            .await?;
+    if assign_count.0 > 0 {
+        return Err(AppError::Conflict(format!(
+            "Cannot delete: bay has {} device assignment(s). Deactivate instead.",
+            assign_count.0
+        )));
+    }
+    let rows = sqlx::query("DELETE FROM bays WHERE id = ?")
+        .bind(bay_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(bay_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "delete_bay",
         Some("bays"),
         Some(bay_id),
         None,
@@ -438,6 +515,57 @@ pub async fn reactivate_device(
         pool,
         Some(user_id),
         "reactivate_device",
+        Some("devices"),
+        Some(device_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
+pub async fn delete_device(
+    pool: &SqlitePool,
+    user_id: &str,
+    device_id: &str,
+) -> Result<(), AppError> {
+    let tx_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM transactions WHERE device_id = ?")
+        .bind(device_id)
+        .fetch_one(pool)
+        .await?;
+    if tx_count.0 > 0 {
+        return Err(AppError::Conflict(format!(
+            "Cannot delete: device has {} transaction(s). Deactivate instead.",
+            tx_count.0
+        )));
+    }
+    let alarm_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM alarms WHERE device_id = ?")
+        .bind(device_id)
+        .fetch_one(pool)
+        .await?;
+    if alarm_count.0 > 0 {
+        return Err(AppError::Conflict(format!(
+            "Cannot delete: device has {} alarm(s). Deactivate instead.",
+            alarm_count.0
+        )));
+    }
+    // Remove assignment history first (no transactions/alarms means safe)
+    sqlx::query("DELETE FROM device_assignment_history WHERE device_id = ?")
+        .bind(device_id)
+        .execute(pool)
+        .await?;
+    let rows = sqlx::query("DELETE FROM devices WHERE id = ?")
+        .bind(device_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(device_id.to_string()));
+    }
+    audit::log(
+        pool,
+        Some(user_id),
+        "delete_device",
         Some("devices"),
         Some(device_id),
         None,

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Site } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, ConfirmDialog, showToast } from "@/components/ui";
-import { Plus, Pencil, PowerOff, RefreshCw } from "lucide-react";
+import { Plus, Pencil, PowerOff, RefreshCw, Trash2 } from "lucide-react";
 
 export default function Sites() {
   const [sites, setSites] = useState<Site[]>([]);
@@ -13,6 +13,7 @@ export default function Sites() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivating, setDeactivating] = useState<Site | null>(null);
+  const [deleting, setDeleting] = useState<Site | null>(null);
   const [showInactive, setShowInactive] = useState(false);
 
   const load = useCallback(async () => {
@@ -62,6 +63,19 @@ export default function Sites() {
       load();
     } catch (e: unknown) {
       showToast((e as { message?: string }).message ?? "Failed", "error");
+    }
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    try {
+      await api.deleteSite(deleting.id);
+      showToast("Site deleted", "success");
+      setDeleting(null); load();
+    } catch (e: unknown) {
+      const msg = (e as { message?: string }).message ?? "Failed";
+      showToast(msg, "error");
+      setDeleting(null);
     }
   }
 
@@ -119,6 +133,10 @@ export default function Sites() {
                           <RefreshCw size={14} />
                         </button>
                       )}
+                      <button onClick={() => setDeleting(s)}
+                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -141,6 +159,10 @@ export default function Sites() {
       <ConfirmDialog open={!!deactivating} onClose={() => setDeactivating(null)} onConfirm={doDeactivate}
         title="Deactivate Site" message={`Deactivate "${deactivating?.name}"? This will not delete any data.`}
         confirmLabel="Deactivate" />
+
+      <ConfirmDialog open={!!deleting} onClose={() => setDeleting(null)} onConfirm={doDelete}
+        title="Delete Site" message={`Permanently delete "${deleting?.name}"? This cannot be undone. Blocked if bays exist.`}
+        confirmLabel="Delete" variant="danger" />
     </div>
   );
 }

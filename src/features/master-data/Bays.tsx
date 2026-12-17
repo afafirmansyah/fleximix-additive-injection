@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Bay, type Site } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
-import { Plus, Pencil, PowerOff, RefreshCw } from "lucide-react";
+import { Plus, Pencil, PowerOff, RefreshCw, Trash2 } from "lucide-react";
 
 export default function Bays() {
   const [bays, setBays] = useState<Bay[]>([]);
@@ -17,6 +17,7 @@ export default function Bays() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivating, setDeactivating] = useState<Bay | null>(null);
+  const [deleting, setDeleting] = useState<Bay | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -57,6 +58,19 @@ export default function Bays() {
   async function doReactivate(b: Bay) {
     try { await api.reactivateBay(b.id); showToast("Bay reactivated", "success"); load(); }
     catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    try {
+      await api.deleteBay(deleting.id);
+      showToast("Bay deleted", "success");
+      setDeleting(null); load();
+    } catch (e: unknown) {
+      const msg = (e as { message?: string }).message ?? "Failed";
+      showToast(msg, "error");
+      setDeleting(null);
+    }
   }
 
   const siteMap = Object.fromEntries(sites.map(s => [s.id, s.name]));
@@ -121,6 +135,10 @@ export default function Bays() {
                           <RefreshCw size={14} />
                         </button>
                       )}
+                      <button onClick={() => setDeleting(b)}
+                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -154,6 +172,10 @@ export default function Bays() {
 
       <ConfirmDialog open={!!deactivating} onClose={() => setDeactivating(null)} onConfirm={doDeactivate}
         title="Deactivate Bay" message={`Deactivate bay "${deactivating?.bay_number}"?`} confirmLabel="Deactivate" />
+
+      <ConfirmDialog open={!!deleting} onClose={() => setDeleting(null)} onConfirm={doDelete}
+        title="Delete Bay" message={`Permanently delete bay "${deleting?.bay_number}"? Blocked if transactions or assignments exist.`}
+        confirmLabel="Delete" variant="danger" />
     </div>
   );
 }
