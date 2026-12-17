@@ -1,0 +1,82 @@
+use crate::error::AppError;
+use crate::services::master_data::{self, Bay, Device, DeviceAssignment, Site};
+use crate::AppState;
+use tauri::State;
+
+#[tauri::command]
+pub async fn list_sites(state: State<'_, AppState>) -> Result<Vec<Site>, AppError> {
+    state.session.require()?;
+    master_data::list_sites(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn create_site(
+    state: State<'_, AppState>,
+    company_id: String,
+    name: String,
+) -> Result<Site, AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::create_site(&state.pool, &s.user_id, &company_id, &name).await
+}
+
+#[tauri::command]
+pub async fn deactivate_site(state: State<'_, AppState>, site_id: String) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::deactivate_site(&state.pool, &s.user_id, &site_id).await
+}
+
+#[tauri::command]
+pub async fn list_bays(
+    state: State<'_, AppState>,
+    site_id: Option<String>,
+) -> Result<Vec<Bay>, AppError> {
+    state.session.require()?;
+    master_data::list_bays(&state.pool, site_id.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn create_bay(
+    state: State<'_, AppState>,
+    site_id: String,
+    bay_number: String,
+) -> Result<Bay, AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::create_bay(&state.pool, &s.user_id, &site_id, &bay_number).await
+}
+
+#[tauri::command]
+pub async fn deactivate_bay(state: State<'_, AppState>, bay_id: String) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::deactivate_bay(&state.pool, &s.user_id, &bay_id).await
+}
+
+#[tauri::command]
+pub async fn list_devices(state: State<'_, AppState>) -> Result<Vec<Device>, AppError> {
+    state.session.require()?;
+    master_data::list_devices(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn deactivate_device(
+    state: State<'_, AppState>,
+    device_id: String,
+) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::deactivate_device(&state.pool, &s.user_id, &device_id).await
+}
+
+#[tauri::command]
+pub async fn assign_device(
+    state: State<'_, AppState>,
+    device_id: String,
+    bay_id: String,
+) -> Result<DeviceAssignment, AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::assign_device(&state.pool, &s.user_id, &device_id, &bay_id).await
+}
+
+#[tauri::command]
+pub async fn list_unmapped_devices(state: State<'_, AppState>) -> Result<Vec<Device>, AppError> {
+    state.session.require()?;
+    master_data::list_unmapped_devices(&state.pool).await
+}
