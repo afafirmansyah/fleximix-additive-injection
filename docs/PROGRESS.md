@@ -11,5 +11,5 @@
 - [x] phase-09-dashboard: Dashboard KPIs and charts
 - [x] phase-10-reports: Reporting engine with PDF, XLSX and CSV
 - [x] phase-11-backup: Audit viewer, backup and restore
-- [ ] phase-12-qa: Testing and quality assurance
-- [ ] phase-13-release: Build installers and release
+- [x] phase-12-qa: Testing and quality assurance
+- [x] phase-13-release: Build installers and release

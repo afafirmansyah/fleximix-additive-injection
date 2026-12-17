@@ -3,6 +3,8 @@ mod db;
 mod error;
 mod services;
 mod session;
+#[cfg(test)]
+mod tests;
 
 use flexidose_core::calc::CalcConfig;
 use session::SessionStore;

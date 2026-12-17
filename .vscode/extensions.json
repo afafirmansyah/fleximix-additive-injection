@@ -1,1 +1,10 @@
-{ "recommendations": ["rust-lang.rust-analyzer","tauri-apps.tauri-vscode","dbaeumer.vscode-eslint","esbenp.prettier-vscode","bradlc.vscode-tailwindcss","vadimcn.vscode-lldb"] }
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "tauri-apps.tauri-vscode",
+    "bradlc.vscode-tailwindcss",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "ms-vscode.vscode-typescript-next"
+  ]
+}

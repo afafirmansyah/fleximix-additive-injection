@@ -3,8 +3,7 @@ use rust_decimal_macros::dec;
 use serde::{Deserialize, Serialize};
 
 /// Source for "issued" quantity. Unconfirmed - configurable.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[derive(Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum IssuedSource {
     /// issued = totaliser_end - totaliser_start (default, unconfirmed)
@@ -13,7 +12,6 @@ pub enum IssuedSource {
     /// issued = tt_comp (unconfirmed alternative)
     TtComp,
 }
-
 
 /// Versioned calculation configuration. All unconfirmed fields are labelled.
 #[derive(Debug, Clone, Serialize, Deserialize)]

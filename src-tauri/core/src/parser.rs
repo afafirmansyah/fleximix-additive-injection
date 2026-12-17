@@ -3,8 +3,7 @@ use crate::mac::normalize_mac;
 use serde::{Deserialize, Serialize};
 
 /// Date order setting for import (per-import, never guessed silently).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum DateOrder {
     /// MM/DD/YYYY
@@ -13,7 +12,6 @@ pub enum DateOrder {
     /// DD/MM/YYYY
     Dmy,
 }
-
 
 /// A parsed transaction row (all raw text preserved).
 #[derive(Debug, Clone, Serialize, Deserialize)]
