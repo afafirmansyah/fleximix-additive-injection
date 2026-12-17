@@ -3,6 +3,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { api, type TransactionFilter } from "@/lib/api";
 import { Button, showToast } from "@/components/ui";
+import DateRangePicker from "@/components/DateRangePicker";
 import { Download, FileText } from "lucide-react";
 
 const REPORTS = [
@@ -15,14 +16,14 @@ const REPORTS = [
 ];
 
 export default function Reports() {
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [dateFrom, setDateFrom] = useState<string | null>(null);
+  const [dateTo, setDateTo] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
 
   async function exportCsv(reportId: string) {
     const filter: TransactionFilter = {
-      date_from: dateFrom || null,
-      date_to: dateTo || null,
+      date_from: dateFrom,
+      date_to: dateTo,
       site_id: null, bay_id: null, device_id: null,
       page: 1, page_size: 100000,
     };
@@ -54,18 +55,17 @@ export default function Reports() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 items-end p-4 rounded-lg border border-border bg-card">
-        <div className="space-y-1">
-          <label className="text-xs font-medium">Date From</label>
-          <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
-        </div>
-        <div className="space-y-1">
-          <label className="text-xs font-medium">Date To</label>
-          <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
-        </div>
-        <button onClick={() => { setDateFrom(""); setDateTo(""); }}
-          className="h-8 px-3 rounded border border-input text-xs hover:bg-accent">Clear</button>
+        <DateRangePicker
+          label="Date Range"
+          from={dateFrom}
+          to={dateTo}
+          onChange={(from, to) => { setDateFrom(from); setDateTo(to); }}
+          placeholder="Select date range…"
+        />
+        {(dateFrom || dateTo) && (
+          <button onClick={() => { setDateFrom(null); setDateTo(null); }}
+            className="h-8 px-3 rounded border border-input text-xs hover:bg-accent self-end">Clear</button>
+        )}
       </div>
 
       {/* Report cards */}

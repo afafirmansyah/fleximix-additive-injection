@@ -34,6 +34,12 @@ pub async fn deactivate_site(state: State<'_, AppState>, site_id: String) -> Res
 }
 
 #[tauri::command]
+pub async fn reactivate_site(state: State<'_, AppState>, site_id: String) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::reactivate_site(&state.pool, &s.user_id, &site_id).await
+}
+
+#[tauri::command]
 pub async fn list_bays(
     state: State<'_, AppState>,
     site_id: Option<String>,
@@ -69,9 +75,25 @@ pub async fn deactivate_bay(state: State<'_, AppState>, bay_id: String) -> Resul
 }
 
 #[tauri::command]
+pub async fn reactivate_bay(state: State<'_, AppState>, bay_id: String) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::reactivate_bay(&state.pool, &s.user_id, &bay_id).await
+}
+
+#[tauri::command]
 pub async fn list_devices(state: State<'_, AppState>) -> Result<Vec<Device>, AppError> {
     state.session.require()?;
     master_data::list_devices(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn create_device(
+    state: State<'_, AppState>,
+    mac: String,
+    name: Option<String>,
+) -> Result<Device, AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::create_device(&state.pool, &s.user_id, &mac, name.as_deref()).await
 }
 
 #[tauri::command]
@@ -91,6 +113,15 @@ pub async fn deactivate_device(
 ) -> Result<(), AppError> {
     let s = state.session.require_role(&["super_admin", "admin"])?;
     master_data::deactivate_device(&state.pool, &s.user_id, &device_id).await
+}
+
+#[tauri::command]
+pub async fn reactivate_device(
+    state: State<'_, AppState>,
+    device_id: String,
+) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::reactivate_device(&state.pool, &s.user_id, &device_id).await
 }
 
 #[tauri::command]

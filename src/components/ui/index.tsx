@@ -109,8 +109,8 @@ export function Modal({ open, onClose, title, children, footer, size = "md" }: M
   const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className={cn("relative z-10 w-full mx-4 bg-card rounded-lg border border-border shadow-xl", widths[size])}>
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className={cn("relative z-10 w-full mx-4 bg-card rounded-lg border border-border shadow-2xl", widths[size])}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h2 className="font-semibold text-foreground">{title}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>

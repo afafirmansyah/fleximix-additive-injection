@@ -147,6 +147,28 @@ pub async fn deactivate_site(
     Ok(())
 }
 
+pub async fn reactivate_site(
+    pool: &SqlitePool,
+    user_id: &str,
+    site_id: &str,
+) -> Result<(), AppError> {
+    sqlx::query("UPDATE sites SET is_active = 1 WHERE id = ?")
+        .bind(site_id)
+        .execute(pool)
+        .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "reactivate_site",
+        Some("sites"),
+        Some(site_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
 // --- Bays ---
 
 pub async fn list_bays(pool: &SqlitePool, site_id: Option<&str>) -> Result<Vec<Bay>, AppError> {
@@ -247,6 +269,28 @@ pub async fn deactivate_bay(
     Ok(())
 }
 
+pub async fn reactivate_bay(
+    pool: &SqlitePool,
+    user_id: &str,
+    bay_id: &str,
+) -> Result<(), AppError> {
+    sqlx::query("UPDATE bays SET is_active = 1 WHERE id = ?")
+        .bind(bay_id)
+        .execute(pool)
+        .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "reactivate_bay",
+        Some("bays"),
+        Some(bay_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
 // --- Devices ---
 
 pub async fn list_devices(pool: &SqlitePool) -> Result<Vec<Device>, AppError> {
@@ -255,6 +299,50 @@ pub async fn list_devices(pool: &SqlitePool) -> Result<Vec<Device>, AppError> {
             .fetch_all(pool)
             .await?,
     )
+}
+
+pub async fn create_device(
+    pool: &SqlitePool,
+    user_id: &str,
+    mac: &str,
+    name: Option<&str>,
+) -> Result<Device, AppError> {
+    let normalized =
+        flexidose_core::mac::normalize_mac(mac).map_err(|e| AppError::Validation(e.to_string()))?;
+    let existing: Option<Device> =
+        sqlx::query_as("SELECT id, mac, name, product_id, is_active FROM devices WHERE mac = ?")
+            .bind(&normalized)
+            .fetch_optional(pool)
+            .await?;
+    if existing.is_some() {
+        return Err(AppError::Duplicate(format!(
+            "Device {normalized} already exists"
+        )));
+    }
+    let id = Uuid::new_v4().to_string();
+    sqlx::query("INSERT INTO devices (id, mac, name, is_active) VALUES (?, ?, ?, 1)")
+        .bind(&id)
+        .bind(&normalized)
+        .bind(name)
+        .execute(pool)
+        .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "create_device",
+        Some("devices"),
+        Some(&id),
+        None,
+        Some(&normalized),
+    )
+    .await?;
+    Ok(Device {
+        id,
+        mac: normalized,
+        name: name.map(|s| s.to_string()),
+        product_id: None,
+        is_active: true,
+    })
 }
 
 pub async fn upsert_device(pool: &SqlitePool, mac: &str) -> Result<Device, AppError> {
@@ -328,6 +416,28 @@ pub async fn deactivate_device(
         pool,
         Some(user_id),
         "deactivate_device",
+        Some("devices"),
+        Some(device_id),
+        None,
+        None,
+    )
+    .await?;
+    Ok(())
+}
+
+pub async fn reactivate_device(
+    pool: &SqlitePool,
+    user_id: &str,
+    device_id: &str,
+) -> Result<(), AppError> {
+    sqlx::query("UPDATE devices SET is_active = 1 WHERE id = ?")
+        .bind(device_id)
+        .execute(pool)
+        .await?;
+    audit::log(
+        pool,
+        Some(user_id),
+        "reactivate_device",
         Some("devices"),
         Some(device_id),
         None,

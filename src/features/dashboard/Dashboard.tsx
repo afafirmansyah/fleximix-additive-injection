@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type DashboardKpis, type DailyChartRow, type DashboardFilter } from "@/lib/api";
 import { KpiCard, LoadingState, ErrorState } from "@/components/ui";
+import DateRangePicker from "@/components/DateRangePicker";
 import {
   ArrowLeftRight, Bell, AlertTriangle, Cpu, MapPin, Layers,
   Upload, Activity,
@@ -46,11 +47,12 @@ export default function Dashboard() {
           <p className="text-xs text-muted-foreground">Overview of additive dosing operations</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <input type="date" value={filter.date_from ?? ""} onChange={e => setFilter(f => ({ ...f, date_from: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
-          <span className="text-muted-foreground">–</span>
-          <input type="date" value={filter.date_to ?? ""} onChange={e => setFilter(f => ({ ...f, date_to: e.target.value || null }))}
-            className="h-8 rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring" />
+          <DateRangePicker
+            from={filter.date_from ?? null}
+            to={filter.date_to ?? null}
+            onChange={(from, to) => setFilter(f => ({ ...f, date_from: from, date_to: to }))}
+            placeholder="Select date range…"
+          />
           <button onClick={load} className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929]">Refresh</button>
         </div>
       </div>

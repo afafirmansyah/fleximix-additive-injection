@@ -297,8 +297,8 @@ pub async fn import_csv_file(
 
     sqlx::query(
         "INSERT INTO import_batch_files (id, import_batch_id, kind, original_name, sha256, stored_path,
-         parser_settings, total_rows, imported_rows, duplicate_rows, rejected_rows, unmapped_rows)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         parser_settings, total_rows, imported_rows, duplicate_rows, rejected_rows, unmapped_rows, warning_rows)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&file_id)
     .bind(batch_id)
@@ -315,6 +315,7 @@ pub async fn import_csv_file(
     .bind(duplicates)
     .bind(rejected)
     .bind(unmapped)
+    .bind(warnings)
     .execute(&mut *db_tx)
     .await?;
 
