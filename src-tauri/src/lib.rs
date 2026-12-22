@@ -29,6 +29,13 @@ pub fn run() {
                 .path()
                 .app_data_dir()
                 .expect("Cannot resolve app data directory");
+            // In debug builds use a separate directory so dev data never
+            // pollutes the production database.
+            let app_data = if cfg!(debug_assertions) {
+                app_data.join("dev")
+            } else {
+                app_data
+            };
             std::fs::create_dir_all(&app_data).expect("Cannot create app data directory");
             let db_path = app_data.join("fleximix.db");
 

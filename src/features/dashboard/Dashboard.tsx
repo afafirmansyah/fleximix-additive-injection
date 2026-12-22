@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
-  CartesianGrid, LineChart, Line, Legend, AreaChart, Area,
+  CartesianGrid, Legend, AreaChart, Area,
   PieChart, Pie, Cell,
 } from "recharts";
 
