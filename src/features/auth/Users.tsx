@@ -40,21 +40,16 @@ export default function Users() {
       setFormError("All fields are required."); return;
     }
     setSaving(true); setFormError(null);
-    try {
-      await api.createUser(form);
-      showToast("User created", "success"); setCreateModal(false); load();
-    } catch (e: unknown) { setFormError((e as { message?: string }).message ?? "Failed"); }
+    try { await api.createUser(form); showToast("User created", "success"); setCreateModal(false); load(); }
+    catch (e: unknown) { setFormError((e as { message?: string }).message ?? "Failed"); }
     finally { setSaving(false); }
   }
 
   async function doReset() {
     if (!resetModal || !resetPw) return;
     setSaving(true);
-    try {
-      await api.adminResetPassword(resetModal.id, resetPw);
-      showToast("Password reset — user must change on next login", "success");
-      setResetModal(null); setResetPw("");
-    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    try { await api.adminResetPassword(resetModal.id, resetPw); showToast("Password reset — user must change on next login", "success"); setResetModal(null); setResetPw(""); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
     finally { setSaving(false); }
   }
 
@@ -62,20 +57,15 @@ export default function Users() {
     if (!editModal) return;
     if (!editForm.full_name.trim()) { showToast("Full name is required", "error"); return; }
     setSaving(true);
-    try {
-      await api.updateUser(editModal.id, editForm.full_name.trim(), editForm.role_id);
-      showToast("User updated", "success"); setEditModal(null); load();
-    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    try { await api.updateUser(editModal.id, editForm.full_name.trim(), editForm.role_id); showToast("User updated", "success"); setEditModal(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
     finally { setSaving(false); }
   }
 
   async function doToggle() {
     if (!toggleModal) return;
-    try {
-      await api.setUserActive(toggleModal.id, !toggleModal.is_active);
-      showToast(toggleModal.is_active ? "User deactivated" : "User activated", "info");
-      setToggleModal(null); load();
-    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    try { await api.setUserActive(toggleModal.id, !toggleModal.is_active); showToast(toggleModal.is_active ? "User deactivated" : "User activated", "info"); setToggleModal(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
   }
 
   async function doUnlock(u: UserRow) {
@@ -83,10 +73,12 @@ export default function Users() {
     catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
   }
 
+  const btnCls = "text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]";
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">User Management</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)]">User Management</h1>
         <Button size="sm" onClick={() => { setForm({ username: "", full_name: "", password: "", role_id: "operator" }); setFormError(null); setCreateModal(true); }}>
           <Plus size={14} /> New User
         </Button>
@@ -96,24 +88,24 @@ export default function Users() {
       {error && <ErrorState message={error} />}
 
       {!loading && !error && (
-        <div className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
           <table className="w-full text-sm table-dense">
-            <thead className="bg-muted/50 border-b border-border">
+            <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
-                {["Username", "Full Name", "Role", "Status", "Failed Attempts", ""].map(h => (
-                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">{h}</th>
+                {["Username", "Full Name", "Role", "Status", "Failed Attempts", ""].map((h) => (
+                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {users.length === 0 && <tr><td colSpan={6}><EmptyState /></td></tr>}
-              {users.map(u => (
-                <tr key={u.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-2 font-medium">
+              {users.map((u) => (
+                <tr key={u.id} className="hover:bg-[var(--color-bg)]">
+                  <td className="px-3 py-2 font-medium text-[var(--color-fg)]">
                     {u.username}
                     {u.id === session?.user_id && <Badge variant="info" className="ml-1">You</Badge>}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">{u.full_name}</td>
+                  <td className="px-3 py-2 text-[var(--color-fg-muted)]">{u.full_name}</td>
                   <td className="px-3 py-2"><Badge variant="default">{ROLE_LABELS[u.role_id] ?? u.role_id}</Badge></td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-1">
@@ -122,15 +114,14 @@ export default function Users() {
                       {u.locked_until && <Badge variant="danger">Locked</Badge>}
                     </div>
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{u.failed_attempts}</td>
+                  <td className="px-3 py-2 tabular-nums text-[var(--color-fg)]">{u.failed_attempts}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2 justify-end">
-                      <button onClick={() => { setEditModal(u); setEditForm({ full_name: u.full_name, role_id: u.role_id }); }}
-                        className="text-muted-foreground hover:text-foreground" title="Edit"><Pencil size={14} /></button>
-                      <button onClick={() => { setResetModal(u); setResetPw(""); }} className="text-muted-foreground hover:text-foreground" title="Reset password"><KeyRound size={14} /></button>
-                      {u.locked_until && <button onClick={() => doUnlock(u)} className="text-muted-foreground hover:text-foreground" title="Unlock"><Unlock size={14} /></button>}
+                      <button onClick={() => { setEditModal(u); setEditForm({ full_name: u.full_name, role_id: u.role_id }); }} className={btnCls} title="Edit"><Pencil size={14} /></button>
+                      <button onClick={() => { setResetModal(u); setResetPw(""); }} className={btnCls} title="Reset password"><KeyRound size={14} /></button>
+                      {u.locked_until && <button onClick={() => doUnlock(u)} className={btnCls} title="Unlock"><Unlock size={14} /></button>}
                       {u.id !== session?.user_id && (
-                        <button onClick={() => setToggleModal(u)} className="text-muted-foreground hover:text-foreground" title={u.is_active ? "Deactivate" : "Activate"}>
+                        <button onClick={() => setToggleModal(u)} className={btnCls} title={u.is_active ? "Deactivate" : "Activate"}>
                           {u.is_active ? <UserX size={14} /> : <UserCheck size={14} />}
                         </button>
                       )}
@@ -143,39 +134,35 @@ export default function Users() {
         </div>
       )}
 
-      {/* Edit user */}
       <Modal open={!!editModal} onClose={() => setEditModal(null)} title="Edit User" size="sm"
         footer={<><Button variant="outline" size="sm" onClick={() => setEditModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={saveEdit} loading={saving}>Save</Button></>}>
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">Username: <strong>{editModal?.username}</strong></p>
-          <Input label="Full Name" value={editForm.full_name} onChange={e => setEditForm(f => ({ ...f, full_name: e.target.value }))} autoFocus />
-          <Select label="Role" value={editForm.role_id} onChange={e => setEditForm(f => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
+          <p className="text-xs text-[var(--color-fg-muted)]">Username: <strong>{editModal?.username}</strong></p>
+          <Input label="Full Name" value={editForm.full_name} onChange={(e) => setEditForm((f) => ({ ...f, full_name: e.target.value }))} autoFocus />
+          <Select label="Role" value={editForm.role_id} onChange={(e) => setEditForm((f) => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
         </div>
       </Modal>
 
-      {/* Create user */}
       <Modal open={createModal} onClose={() => setCreateModal(false)} title="New User" size="sm"
         footer={<><Button variant="outline" size="sm" onClick={() => setCreateModal(false)} disabled={saving}>Cancel</Button><Button size="sm" onClick={createUser} loading={saving}>Create</Button></>}>
         <div className="space-y-3">
-          <Input label="Username" value={form.username} onChange={e => setForm(f => ({ ...f, username: e.target.value }))} autoFocus />
-          <Input label="Full Name" value={form.full_name} onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))} />
-          <Input label="Initial Password" type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
-          <Select label="Role" value={form.role_id} onChange={e => setForm(f => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
-          {formError && <p className="text-xs text-destructive">{formError}</p>}
+          <Input label="Username" value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))} autoFocus />
+          <Input label="Full Name" value={form.full_name} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))} />
+          <Input label="Initial Password" type="password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
+          <Select label="Role" value={form.role_id} onChange={(e) => setForm((f) => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
+          {formError && <p className="text-xs text-red-600 dark:text-red-400">{formError}</p>}
         </div>
       </Modal>
 
-      {/* Reset password */}
       <Modal open={!!resetModal} onClose={() => setResetModal(null)} title="Reset Password" size="sm"
         footer={<><Button variant="outline" size="sm" onClick={() => setResetModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={doReset} loading={saving}>Reset</Button></>}>
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">User: <strong>{resetModal?.username}</strong></p>
-          <Input label="New Password" type="password" value={resetPw} onChange={e => setResetPw(e.target.value)} autoFocus />
-          <p className="text-xs text-muted-foreground">User will be required to change password on next login.</p>
+          <p className="text-xs text-[var(--color-fg-muted)]">User: <strong>{resetModal?.username}</strong></p>
+          <Input label="New Password" type="password" value={resetPw} onChange={(e) => setResetPw(e.target.value)} autoFocus />
+          <p className="text-xs text-[var(--color-fg-muted)]">User will be required to change password on next login.</p>
         </div>
       </Modal>
 
-      {/* Toggle active */}
       <ConfirmDialog open={!!toggleModal} onClose={() => setToggleModal(null)} onConfirm={doToggle}
         title={toggleModal?.is_active ? "Deactivate User" : "Activate User"}
         message={`${toggleModal?.is_active ? "Deactivate" : "Activate"} user "${toggleModal?.username}"?`}

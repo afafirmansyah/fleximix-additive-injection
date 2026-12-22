@@ -10,6 +10,7 @@ import HectronicIcon from "@/components/HectronicIcon";
 import logoBlack from "@/assets/brand/Hectronic Logo Black.png";
 import logoWhite from "@/assets/brand/Hectronic Logo White.png";
 import { ToastContainer, ConfirmDialog } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   to: string;
@@ -73,21 +74,19 @@ export default function Layout() {
   const role = session?.role ?? "viewer";
 
   return (
-    <div className="flex h-screen min-w-[1280px] bg-background text-foreground overflow-hidden">
+    <div className="flex h-screen min-w-[1280px] bg-[var(--color-bg)] text-[var(--color-fg)] overflow-hidden">
       {/* Sidebar */}
       <aside
-        className={`flex flex-col border-r shrink-0 transition-all duration-200 ${
+        className={cn(
+          "flex flex-col border-r shrink-0 transition-all duration-200",
+          "bg-[var(--color-sidebar)] border-[var(--color-sidebar-border)]",
           collapsed ? "w-14" : "w-56"
-        }`}
-        style={{ background: "hsl(var(--sidebar))", borderColor: "hsl(var(--sidebar-border))" }}
+        )}
       >
         {/* Logo */}
-        <div
-          className="flex items-center justify-center border-b h-12 shrink-0 px-4"
-          style={{ borderColor: "hsl(var(--sidebar-border))" }}
-        >
+        <div className="flex items-center justify-center border-b border-[var(--color-sidebar-border)] h-12 shrink-0 px-3">
           {collapsed ? (
-            <HectronicIcon size={22} className="text-foreground shrink-0" />
+            <HectronicIcon size={22} className="text-[var(--color-fg)] shrink-0" />
           ) : (
             <img
               src={dark ? logoWhite : logoBlack}
@@ -105,7 +104,7 @@ export default function Layout() {
             return (
               <div key={group.label}>
                 {!collapsed && (
-                  <p className="px-4 mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="px-4 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-fg-subtle)]">
                     {group.label}
                   </p>
                 )}
@@ -116,11 +115,13 @@ export default function Layout() {
                     end={end}
                     title={collapsed ? label : undefined}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 px-3 py-2 mx-1 rounded text-sm transition-colors ${
+                      cn(
+                        "flex items-center gap-2.5 px-3 py-2 mx-1 rounded-lg text-sm transition-colors",
                         isActive
                           ? "bg-[#db0b31]/10 text-[#db0b31] font-medium"
-                          : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                      } ${collapsed ? "justify-center" : ""}`
+                          : "text-[var(--color-fg-muted)] hover:bg-[var(--color-border-subtle)] hover:text-[var(--color-fg)]",
+                        collapsed && "justify-center"
+                      )
                     }
                   >
                     <Icon size={16} className="shrink-0" />
@@ -133,38 +134,42 @@ export default function Layout() {
         </nav>
 
         {/* Bottom */}
-        <div className="border-t p-2 space-y-1" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
+        <div className="border-t border-[var(--color-sidebar-border)] p-2 space-y-1">
           {!collapsed && (
             <div className="px-2 py-1.5">
-              <p className="text-xs font-medium text-foreground truncate">{session?.full_name}</p>
-              <p className="text-[10px] text-muted-foreground">{ROLE_LABELS[role] ?? role}</p>
+              <p className="text-xs font-medium text-[var(--color-fg)] truncate">
+                {session?.full_name}
+              </p>
+              <p className="text-[10px] text-[var(--color-fg-muted)]">
+                {ROLE_LABELS[role] ?? role}
+              </p>
             </div>
           )}
-          <div className={`flex ${collapsed ? "flex-col items-center gap-1" : "items-center gap-1"}`}>
+          <div className={cn("flex", collapsed ? "flex-col items-center gap-1" : "items-center gap-1")}>
             <button
               onClick={() => navigate("/change-password")}
-              className="p-1.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+              className="p-1.5 rounded-lg hover:bg-[var(--color-border-subtle)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
               title="Change password"
             >
               <KeyRound size={14} />
             </button>
             <button
               onClick={() => setDark((d) => !d)}
-              className="p-1.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+              className="p-1.5 rounded-lg hover:bg-[var(--color-border-subtle)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
               title="Toggle theme"
             >
               {dark ? <Sun size={14} /> : <Moon size={14} />}
             </button>
             <button
               onClick={() => setLogoutConfirm(true)}
-              className="p-1.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground"
+              className="p-1.5 rounded-lg hover:bg-[var(--color-border-subtle)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
               title="Logout"
             >
               <LogOut size={14} />
             </button>
             <button
               onClick={() => setCollapsed((c) => !c)}
-              className="p-1.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground ml-auto"
+              className="p-1.5 rounded-lg hover:bg-[var(--color-border-subtle)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] ml-auto"
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}

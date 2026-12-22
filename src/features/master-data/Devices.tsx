@@ -11,7 +11,6 @@ export default function Devices() {
   const [error, setError] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
 
-  // Modals
   const [createModal, setCreateModal] = useState(false);
   const [createMac, setCreateMac] = useState("");
   const [createName, setCreateName] = useState("");
@@ -55,20 +54,16 @@ export default function Devices() {
   async function saveEdit() {
     if (!editModal) return;
     setSaving(true);
-    try {
-      await api.updateDevice(editModal.id, editName.trim() || null);
-      showToast("Device updated", "success"); setEditModal(null); load();
-    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    try { await api.updateDevice(editModal.id, editName.trim() || null); showToast("Device updated", "success"); setEditModal(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
     finally { setSaving(false); }
   }
 
   async function saveAssign() {
     if (!assignModal || !assignBayId) return;
     setSaving(true);
-    try {
-      await api.assignDevice(assignModal.id, assignBayId);
-      showToast("Device assigned", "success"); setAssignModal(null); load();
-    } catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
+    try { await api.assignDevice(assignModal.id, assignBayId); showToast("Device assigned", "success"); setAssignModal(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
     finally { setSaving(false); }
   }
 
@@ -86,15 +81,8 @@ export default function Devices() {
 
   async function doDelete() {
     if (!deleting) return;
-    try {
-      await api.deleteDevice(deleting.id);
-      showToast("Device deleted", "success");
-      setDeleting(null); load();
-    } catch (e: unknown) {
-      const msg = (e as { message?: string }).message ?? "Failed";
-      showToast(msg, "error");
-      setDeleting(null);
-    }
+    try { await api.deleteDevice(deleting.id); showToast("Device deleted", "success"); setDeleting(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); setDeleting(null); }
   }
 
   async function doReactivate(d: Device) {
@@ -102,24 +90,27 @@ export default function Devices() {
     catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); }
   }
 
-  const siteMap = Object.fromEntries(sites.map(s => [s.id, s.name]));
-  const bayMap = Object.fromEntries(bays.map(b => [b.id, `${siteMap[b.site_id] ?? "?"} / ${b.bay_number}`]));
+  const siteMap = Object.fromEntries(sites.map((s) => [s.id, s.name]));
+  const bayMap = Object.fromEntries(bays.map((b) => [b.id, `${siteMap[b.site_id] ?? "?"} / ${b.bay_number}`]));
 
   const [unmappedIds, setUnmappedIds] = useState<Set<string>>(new Set());
   useEffect(() => {
-    api.listUnmappedDevices().then(u => setUnmappedIds(new Set(u.map(d => d.id)))).catch(() => {});
+    api.listUnmappedDevices().then((u) => setUnmappedIds(new Set(u.map((d) => d.id)))).catch(() => {});
   }, [devices]);
 
-  const visible = showInactive ? devices : devices.filter(d => d.is_active);
+  const visible = showInactive ? devices : devices.filter((d) => d.is_active);
+
+  const btnCls = "p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-bg)]";
+  const dangerBtnCls = "p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20";
 
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Devices</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Devices</h1>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
-            <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)}
-              className="rounded border-input" />
+          <label className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
+            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}
+              className="rounded border-[var(--color-border)]" />
             Show inactive
           </label>
           <Button size="sm" onClick={() => { setCreateMac(""); setCreateName(""); setCreateError(null); setCreateModal(true); }}>
@@ -134,26 +125,26 @@ export default function Devices() {
       {!loading && !error && (
         <>
           {unmappedIds.size > 0 && (
-            <div className="rounded border border-amber-500 bg-amber-100 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm font-medium text-amber-900 dark:text-amber-300">
+            <div className="rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm font-medium text-amber-900 dark:text-amber-300">
               ⚠ {unmappedIds.size} unmapped device(s) — assign them to a bay to link transactions.
             </div>
           )}
 
-          <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
             <table className="w-full text-sm table-dense">
-              <thead className="bg-muted/50 border-b border-border">
+              <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
                 <tr>
-                  {["MAC Address", "Name", "Assignment", "Status", "Actions"].map(h => (
-                    <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">{h}</th>
+                  {["MAC Address", "Name", "Assignment", "Status", "Actions"].map((h) => (
+                    <th key={h} className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[var(--color-border)]">
                 {visible.length === 0 && <tr><td colSpan={5}><EmptyState message="No devices yet." /></td></tr>}
-                {visible.map(d => (
-                  <tr key={d.id} className="hover:bg-muted/30">
-                    <td className="px-3 py-2 font-mono text-xs text-foreground">{d.mac}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{d.name ?? <span className="italic text-xs">—</span>}</td>
+                {visible.map((d) => (
+                  <tr key={d.id} className="hover:bg-[var(--color-bg)]">
+                    <td className="px-3 py-2 font-mono text-xs text-[var(--color-fg)]">{d.mac}</td>
+                    <td className="px-3 py-2 text-[var(--color-fg-muted)]">{d.name ?? <span className="italic text-xs">—</span>}</td>
                     <td className="px-3 py-2 text-xs">
                       {unmappedIds.has(d.id)
                         ? <span className="text-amber-500">Unmapped</span>
@@ -164,33 +155,18 @@ export default function Devices() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-1">
-                        <button onClick={() => { setEditModal(d); setEditName(d.name ?? ""); }}
-                          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-accent" title="Edit name">
-                          <Pencil size={14} />
-                        </button>
-                        <button onClick={() => { setAssignModal(d); setAssignBayId(bays[0]?.id ?? ""); }}
-                          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-accent" title="Assign to bay">
-                          <Link size={14} />
-                        </button>
-                        <button onClick={() => openHistory(d)}
-                          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-accent" title="Assignment history">
-                          <History size={14} />
-                        </button>
+                        <button onClick={() => { setEditModal(d); setEditName(d.name ?? ""); }} className={btnCls} title="Edit name"><Pencil size={14} /></button>
+                        <button onClick={() => { setAssignModal(d); setAssignBayId(bays[0]?.id ?? ""); }} className={btnCls} title="Assign to bay"><Link size={14} /></button>
+                        <button onClick={() => openHistory(d)} className={btnCls} title="Assignment history"><History size={14} /></button>
                         {d.is_active ? (
-                          <button onClick={() => setDeactivating(d)}
-                            className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Deactivate">
-                            <PowerOff size={14} />
-                          </button>
+                          <button onClick={() => setDeactivating(d)} className={dangerBtnCls} title="Deactivate"><PowerOff size={14} /></button>
                         ) : (
                           <button onClick={() => doReactivate(d)}
-                            className="p-1 rounded text-muted-foreground hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
+                            className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
                             <RefreshCw size={14} />
                           </button>
                         )}
-                        <button onClick={() => setDeleting(d)}
-                          className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
-                          <Trash2 size={14} />
-                        </button>
+                        <button onClick={() => setDeleting(d)} className={dangerBtnCls} title="Delete"><Trash2 size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -201,66 +177,51 @@ export default function Devices() {
         </>
       )}
 
-      {/* Create device */}
       <Modal open={createModal} onClose={() => setCreateModal(false)} title="New Device" size="sm"
-        footer={<>
-          <Button variant="outline" size="sm" onClick={() => setCreateModal(false)} disabled={saving}>Cancel</Button>
-          <Button size="sm" onClick={doCreate} loading={saving}>Create</Button>
-        </>}>
+        footer={<><Button variant="outline" size="sm" onClick={() => setCreateModal(false)} disabled={saving}>Cancel</Button><Button size="sm" onClick={doCreate} loading={saving}>Create</Button></>}>
         <div className="space-y-3">
-          <Input label="MAC Address" value={createMac} onChange={e => setCreateMac(e.target.value)}
+          <Input label="MAC Address" value={createMac} onChange={(e) => setCreateMac(e.target.value)}
             placeholder="e.g. AA:BB:CC:DD:EE:FF" error={createError ?? undefined} autoFocus />
-          <Input label="Display Name (optional)" value={createName} onChange={e => setCreateName(e.target.value)}
-            placeholder="e.g. Truck 01" />
-          <p className="text-xs text-muted-foreground">MAC will be normalized automatically. Devices are also created automatically on first file import.</p>
+          <Input label="Display Name (optional)" value={createName} onChange={(e) => setCreateName(e.target.value)} placeholder="e.g. Truck 01" />
+          <p className="text-xs text-[var(--color-fg-muted)]">MAC will be normalized automatically. Devices are also created automatically on first file import.</p>
         </div>
       </Modal>
 
-      {/* Edit name */}
       <Modal open={!!editModal} onClose={() => setEditModal(null)} title="Edit Device Name" size="sm"
-        footer={<>
-          <Button variant="outline" size="sm" onClick={() => setEditModal(null)} disabled={saving}>Cancel</Button>
-          <Button size="sm" onClick={saveEdit} loading={saving}>Save</Button>
-        </>}>
+        footer={<><Button variant="outline" size="sm" onClick={() => setEditModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={saveEdit} loading={saving}>Save</Button></>}>
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">{editModal?.mac}</p>
-          <Input label="Display Name (optional)" value={editName} onChange={e => setEditName(e.target.value)}
-            placeholder="e.g. Truck 01" autoFocus />
+          <p className="text-xs text-[var(--color-fg-muted)] font-mono bg-[var(--color-bg)] px-2 py-1 rounded-lg border border-[var(--color-border)]">{editModal?.mac}</p>
+          <Input label="Display Name (optional)" value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="e.g. Truck 01" autoFocus />
         </div>
       </Modal>
 
-      {/* Assign */}
       <Modal open={!!assignModal} onClose={() => setAssignModal(null)} title="Assign Device to Bay" size="sm"
-        footer={<>
-          <Button variant="outline" size="sm" onClick={() => setAssignModal(null)} disabled={saving}>Cancel</Button>
-          <Button size="sm" onClick={saveAssign} loading={saving} disabled={!assignBayId}>Assign</Button>
-        </>}>
+        footer={<><Button variant="outline" size="sm" onClick={() => setAssignModal(null)} disabled={saving}>Cancel</Button><Button size="sm" onClick={saveAssign} loading={saving} disabled={!assignBayId}>Assign</Button></>}>
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">{assignModal?.mac}</p>
-          {bays.filter(b => b.is_active).length === 0
+          <p className="text-xs text-[var(--color-fg-muted)] font-mono bg-[var(--color-bg)] px-2 py-1 rounded-lg border border-[var(--color-border)]">{assignModal?.mac}</p>
+          {bays.filter((b) => b.is_active).length === 0
             ? <p className="text-sm text-amber-600">No active bays available. Create a bay first.</p>
-            : <Select label="Bay" value={assignBayId} onChange={e => setAssignBayId(e.target.value)}
-                options={bays.filter(b => b.is_active).map(b => ({ value: b.id, label: bayMap[b.id] ?? b.bay_number }))} />
+            : <Select label="Bay" value={assignBayId} onChange={(e) => setAssignBayId(e.target.value)}
+                options={bays.filter((b) => b.is_active).map((b) => ({ value: b.id, label: bayMap[b.id] ?? b.bay_number }))} />
           }
         </div>
       </Modal>
 
-      {/* History */}
       <Modal open={!!historyModal} onClose={() => setHistoryModal(null)} title="Assignment History" size="lg"
         footer={<Button variant="outline" size="sm" onClick={() => setHistoryModal(null)}>Close</Button>}>
-        <p className="text-xs text-muted-foreground font-mono mb-3">{historyModal?.mac}</p>
+        <p className="text-xs text-[var(--color-fg-muted)] font-mono mb-3">{historyModal?.mac}</p>
         <table className="w-full text-xs table-dense">
-          <thead className="bg-muted/50 border-b border-border">
-            <tr>{["Site", "Bay", "From", "To"].map(h => <th key={h} className="px-2 py-1.5 text-left font-medium text-muted-foreground">{h}</th>)}</tr>
+          <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
+            <tr>{["Site", "Bay", "From", "To"].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium text-[var(--color-fg-muted)]">{h}</th>)}</tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-[var(--color-border)]">
             {history.length === 0 && <tr><td colSpan={4}><EmptyState message="No history." /></td></tr>}
-            {history.map(h => (
+            {history.map((h) => (
               <tr key={h.id}>
-                <td className="px-2 py-1 text-foreground">{h.site_name}</td>
-                <td className="px-2 py-1 text-foreground">{h.bay_number}</td>
-                <td className="px-2 py-1 text-muted-foreground">{h.valid_from.slice(0, 19).replace("T", " ")}</td>
-                <td className="px-2 py-1">{h.valid_to ? <span className="text-muted-foreground">{h.valid_to.slice(0, 19).replace("T", " ")}</span> : <Badge variant="success">Current</Badge>}</td>
+                <td className="px-2 py-1 text-[var(--color-fg)]">{h.site_name}</td>
+                <td className="px-2 py-1 text-[var(--color-fg)]">{h.bay_number}</td>
+                <td className="px-2 py-1 text-[var(--color-fg-muted)]">{h.valid_from.slice(0, 19).replace("T", " ")}</td>
+                <td className="px-2 py-1">{h.valid_to ? <span className="text-[var(--color-fg-muted)]">{h.valid_to.slice(0, 19).replace("T", " ")}</span> : <Badge variant="success">Current</Badge>}</td>
               </tr>
             ))}
           </tbody>

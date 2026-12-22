@@ -3,8 +3,9 @@
 Offline Windows desktop app. Imports transaction and alarm files (CSV/XLSX) copied from FlexiMix devices via USB, stores them in SQLite, and produces dashboards and PDF/XLSX/CSV reports.
 
 ## Stack
-Tauri 2, Rust, React + TypeScript, Tailwind CSS, shadcn/ui, Lucide, Recharts, Zod, Day.js, SQLite + SQLx.
+Tauri 2, Rust, React + TypeScript, Tailwind CSS v4, HeroUI v3, Lucide, Recharts, Zod, Day.js, SQLite + SQLx.
 Rust crates: calamine (read Excel), csv, rust_xlsxwriter, rust_decimal, chrono, argon2, uuid, thiserror.
+Note: shadcn/ui has been replaced by HeroUI v3. Use only free HeroUI components. No CDN or remote fonts.
 
 ## Read before working (only what the task needs)
 - [Product and modules](docs/01-product.md)

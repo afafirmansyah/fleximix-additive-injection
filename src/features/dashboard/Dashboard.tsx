@@ -44,17 +44,22 @@ export default function Dashboard() {
       {/* Header + filter */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold">Dashboard</h1>
-          <p className="text-xs text-muted-foreground">Overview of additive dosing operations</p>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)]">Dashboard</h1>
+          <p className="text-xs text-[var(--color-fg-muted)]">Overview of additive dosing operations</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <DateRangePicker
             from={filter.date_from ?? null}
             to={filter.date_to ?? null}
-            onChange={(from, to) => setFilter(f => ({ ...f, date_from: from, date_to: to }))}
+            onChange={(from, to) => setFilter((f) => ({ ...f, date_from: from, date_to: to }))}
             placeholder="Select date range…"
           />
-          <button onClick={load} className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929]">Refresh</button>
+          <button
+            onClick={load}
+            className="h-8 px-3 rounded-lg bg-[#db0b31] text-white text-xs hover:bg-[#b80929] transition-colors"
+          >
+            Refresh
+          </button>
         </div>
       </div>
 
@@ -80,26 +85,29 @@ export default function Dashboard() {
           {/* Charts */}
           {chart.length > 0 && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-sm font-medium mb-3">Daily Transactions</p>
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <p className="text-sm font-medium text-[var(--color-fg)] mb-3">Daily Transactions</p>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={chart} margin={{ top: 0, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={d => d.slice(5)} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip contentStyle={{ fontSize: 12 }} />
+                    <Tooltip contentStyle={{ fontSize: 12, background: "var(--color-surface)", border: "1px solid var(--color-border)" }} />
                     <Bar dataKey="transaction_count" fill="#db0b31" name="Transactions" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-sm font-medium mb-3">Daily Issued (unit unconfirmed)</p>
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <p className="text-sm font-medium text-[var(--color-fg)] mb-3">Daily Issued (unit unconfirmed)</p>
                 <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={chart.map(r => ({ ...r, issued: r.total_issued_milli / 1000 }))} margin={{ top: 0, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={d => d.slice(5)} />
+                  <LineChart
+                    data={chart.map((r) => ({ ...r, issued: r.total_issued_milli / 1000 }))}
+                    margin={{ top: 0, right: 8, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip contentStyle={{ fontSize: 12 }} />
+                    <Tooltip contentStyle={{ fontSize: 12, background: "var(--color-surface)", border: "1px solid var(--color-border)" }} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Line type="monotone" dataKey="issued" stroke="#db0b31" dot={false} name="Issued" strokeWidth={2} />
                   </LineChart>
@@ -109,7 +117,7 @@ export default function Dashboard() {
           )}
 
           {chart.length === 0 && (
-            <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center text-sm text-[var(--color-fg-muted)]">
               No transaction data for the selected period. Import files to see charts.
             </div>
           )}

@@ -40,7 +40,7 @@ Database and imported file copies live in the Tauri app data directory, never th
 IPC errors are `{ code, message, details? }`. Zod validates forms; Rust validates again.
 
 ## Why this stack
-Tauri gives a small installer on the built-in WebView2 and a memory-safe backend; SQLite needs no server and works offline; React with shadcn suits data-heavy UI.
+Tauri gives a small installer on the built-in WebView2 and a memory-safe backend; SQLite needs no server and works offline; React with HeroUI v3 (replacing shadcn/ui) suits data-heavy UI with enterprise industrial styling.
 
 ## Decisions to confirm in their phase
 - PDF: spike the Typst CLI as a Tauri sidecar (good table pagination, offline). Test 10,000 rows before committing.

@@ -33,7 +33,7 @@ export default function Bays() {
 
   function openCreate() {
     setEditing(null); setBayNumber("");
-    setSiteId(sites.find(s => s.is_active)?.id ?? sites[0]?.id ?? "");
+    setSiteId(sites.find((s) => s.is_active)?.id ?? sites[0]?.id ?? "");
     setFormError(null); setModal("create");
   }
   function openEdit(b: Bay) { setEditing(b); setBayNumber(b.bay_number); setSiteId(b.site_id); setFormError(null); setModal("edit"); }
@@ -63,29 +63,22 @@ export default function Bays() {
 
   async function doDelete() {
     if (!deleting) return;
-    try {
-      await api.deleteBay(deleting.id);
-      showToast("Bay deleted", "success");
-      setDeleting(null); load();
-    } catch (e: unknown) {
-      const msg = (e as { message?: string }).message ?? "Failed";
-      showToast(msg, "error");
-      setDeleting(null);
-    }
+    try { await api.deleteBay(deleting.id); showToast("Bay deleted", "success"); setDeleting(null); load(); }
+    catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); setDeleting(null); }
   }
 
-  const siteMap = Object.fromEntries(sites.map(s => [s.id, s.name]));
-  const visible = (showInactive ? bays : bays.filter(b => b.is_active))
-    .filter(b => siteFilters.length === 0 || siteFilters.includes(b.site_id));
+  const siteMap = Object.fromEntries(sites.map((s) => [s.id, s.name]));
+  const visible = (showInactive ? bays : bays.filter((b) => b.is_active))
+    .filter((b) => siteFilters.length === 0 || siteFilters.includes(b.site_id));
 
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Bays</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Bays</h1>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
-            <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)}
-              className="rounded border-input" />
+          <label className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
+            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}
+              className="rounded border-[var(--color-border)]" />
             Show inactive
           </label>
           <Button size="sm" onClick={openCreate}><Plus size={14} /> New Bay</Button>
@@ -94,8 +87,7 @@ export default function Bays() {
 
       <div className="flex gap-2 items-center">
         <MultiSelect
-          label=""
-          options={sites.map(s => ({ value: s.id, label: s.name }))}
+          options={sites.map((s) => ({ value: s.id, label: s.name }))}
           selected={siteFilters}
           onChange={setSiteFilters}
           placeholder="All Sites"
@@ -106,41 +98,41 @@ export default function Bays() {
       {error && <ErrorState message={error} />}
 
       {!loading && !error && (
-        <div className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
           <table className="w-full text-sm table-dense">
-            <thead className="bg-muted/50 border-b border-border">
+            <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
-                {["Bay Number", "Site", "Status", "Actions"].map(h => (
-                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">{h}</th>
+                {["Bay Number", "Site", "Status", "Actions"].map((h) => (
+                  <th key={h} className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {visible.length === 0 && <tr><td colSpan={4}><EmptyState message="No bays yet." /></td></tr>}
-              {visible.map(b => (
-                <tr key={b.id} className="hover:bg-muted/30">
-                  <td className="px-3 py-2 font-medium text-foreground">{b.bay_number}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{siteMap[b.site_id] ?? b.site_id}</td>
+              {visible.map((b) => (
+                <tr key={b.id} className="hover:bg-[var(--color-bg)]">
+                  <td className="px-3 py-2 font-medium text-[var(--color-fg)]">{b.bay_number}</td>
+                  <td className="px-3 py-2 text-[var(--color-fg-muted)]">{siteMap[b.site_id] ?? b.site_id}</td>
                   <td className="px-3 py-2"><Badge variant={b.is_active ? "success" : "muted"}>{b.is_active ? "Active" : "Inactive"}</Badge></td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <button onClick={() => openEdit(b)}
-                        className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-accent" title="Edit">
+                        className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-bg)]" title="Edit">
                         <Pencil size={14} />
                       </button>
                       {b.is_active ? (
                         <button onClick={() => setDeactivating(b)}
-                          className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Deactivate">
+                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Deactivate">
                           <PowerOff size={14} />
                         </button>
                       ) : (
                         <button onClick={() => doReactivate(b)}
-                          className="p-1 rounded text-muted-foreground hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
+                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
                           <RefreshCw size={14} />
                         </button>
                       )}
                       <button onClick={() => setDeleting(b)}
-                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                        className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -159,17 +151,17 @@ export default function Bays() {
         </>}>
         <div className="space-y-3">
           {modal === "create" && (
-            <Select label="Site" value={siteId} onChange={e => setSiteId(e.target.value)}
-              options={sites.filter(s => s.is_active).map(s => ({ value: s.id, label: s.name }))} />
+            <Select label="Site" value={siteId} onChange={(e) => setSiteId(e.target.value)}
+              options={sites.filter((s) => s.is_active).map((s) => ({ value: s.id, label: s.name }))} />
           )}
           {modal === "edit" && (
             <div className="space-y-1">
-              <label className="block text-xs font-medium text-foreground">Site</label>
-              <p className="text-sm text-muted-foreground">{siteMap[siteId] ?? siteId}</p>
+              <label className="block text-xs font-medium text-[var(--color-fg)]">Site</label>
+              <p className="text-sm text-[var(--color-fg-muted)]">{siteMap[siteId] ?? siteId}</p>
             </div>
           )}
-          <Input label="Bay Number" value={bayNumber} onChange={e => setBayNumber(e.target.value)}
-            onKeyDown={e => e.key === "Enter" && save()}
+          <Input label="Bay Number" value={bayNumber} onChange={(e) => setBayNumber(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && save()}
             error={formError ?? undefined} autoFocus />
         </div>
       </Modal>

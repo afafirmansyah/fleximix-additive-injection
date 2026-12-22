@@ -27,7 +27,6 @@ export default function Reports() {
       site_ids: null, bay_ids: null, device_ids: null,
       page: 1, page_size: 100000,
     };
-
     setLoading(reportId);
     try {
       const csv = await api.exportCsv(filter);
@@ -49,12 +48,14 @@ export default function Reports() {
   return (
     <div className="p-6 space-y-5">
       <div>
-        <h1 className="text-lg font-semibold">Reports</h1>
-        <p className="text-xs text-muted-foreground">Export transaction and alarm data. Units marked (unit unconfirmed) pending vendor confirmation.</p>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Reports</h1>
+        <p className="text-xs text-[var(--color-fg-muted)]">
+          Export transaction and alarm data. Units marked (unit unconfirmed) pending vendor confirmation.
+        </p>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3 items-end p-4 rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap gap-3 items-end p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
         <DateRangePicker
           label="Date Range"
           from={dateFrom}
@@ -63,35 +64,39 @@ export default function Reports() {
           placeholder="Select date range…"
         />
         {(dateFrom || dateTo) && (
-          <button onClick={() => { setDateFrom(null); setDateTo(null); }}
-            className="h-8 px-3 rounded border border-input text-xs hover:bg-accent self-end">Clear</button>
+          <button
+            onClick={() => { setDateFrom(null); setDateTo(null); }}
+            className="h-8 px-3 rounded-lg border border-[var(--color-border)] text-xs text-[var(--color-fg)] hover:bg-[var(--color-bg)] self-end"
+          >
+            Clear
+          </button>
         )}
       </div>
 
       {/* Report cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {REPORTS.map(r => (
-          <div key={r.id} className="rounded-lg border border-border bg-card p-4 flex flex-col gap-3">
+        {REPORTS.map((r) => (
+          <div key={r.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded bg-[#db0b31]/10 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#db0b31]/10 flex items-center justify-center shrink-0">
                 <FileText size={16} className="text-[#db0b31]" />
               </div>
               <div>
-                <p className="font-medium text-sm">Report {r.id}: {r.name}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{r.desc}</p>
+                <p className="font-medium text-sm text-[var(--color-fg)]">Report {r.id}: {r.name}</p>
+                <p className="text-xs text-[var(--color-fg-muted)] mt-0.5">{r.desc}</p>
               </div>
             </div>
             <div className="flex gap-2 mt-auto">
               <Button size="sm" variant="outline" onClick={() => exportCsv(r.id)} loading={loading === r.id}>
                 <Download size={13} /> CSV
               </Button>
-              <span className="text-xs text-muted-foreground self-center">PDF/XLSX: planned</span>
+              <span className="text-xs text-[var(--color-fg-muted)] self-center">PDF/XLSX: planned</span>
             </div>
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-[var(--color-fg-muted)]">
         PDF and XLSX export require Typst sidecar integration (planned). CSV export is fully functional.
       </p>
     </div>

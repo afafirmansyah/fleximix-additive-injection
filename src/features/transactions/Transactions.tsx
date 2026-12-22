@@ -18,7 +18,7 @@ function fmt(milli: number | null) {
 }
 
 function DevBadge({ pct }: { pct: string | null }) {
-  if (pct === null) return <span className="text-muted-foreground">—</span>;
+  if (pct === null) return <span className="text-[var(--color-fg-muted)]">—</span>;
   const n = parseFloat(pct);
   const abs = Math.abs(n);
   const variant = abs > 10 ? "danger" : abs > 5 ? "warning" : "success";
@@ -41,10 +41,9 @@ export default function Transactions() {
       .catch(() => {});
   }, []);
 
-  // Filter bays by selected sites
   const selectedSiteIds = filter.site_ids ?? [];
   const filteredBays = selectedSiteIds.length > 0
-    ? bays.filter(b => selectedSiteIds.includes(b.site_id))
+    ? bays.filter((b) => selectedSiteIds.includes(b.site_id))
     : bays;
 
   const load = useCallback(async (f: TransactionFilter) => {
@@ -57,7 +56,7 @@ export default function Transactions() {
   useEffect(() => { load(filter); }, [filter, load]);
 
   function setSort(col: string) {
-    setFilter(f => ({
+    setFilter((f) => ({
       ...f, page: 1,
       sort_col: col,
       sort_dir: f.sort_col === col && f.sort_dir === "asc" ? "desc" : "asc",
@@ -71,8 +70,10 @@ export default function Transactions() {
 
   function Th({ col, label }: { col: string; label: string }) {
     return (
-      <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground select-none whitespace-nowrap"
-        onClick={() => setSort(col)}>
+      <th
+        className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)] cursor-pointer hover:text-[var(--color-fg)] select-none whitespace-nowrap"
+        onClick={() => setSort(col)}
+      >
         <span className="inline-flex items-center gap-1">{label}<SortIcon col={col} /></span>
       </th>
     );
@@ -80,76 +81,76 @@ export default function Transactions() {
 
   const hasActiveFilter = !!(
     filter.date_from || filter.date_to ||
-    (filter.site_ids?.length) || (filter.bay_ids?.length) || (filter.device_ids?.length)
+    filter.site_ids?.length || filter.bay_ids?.length || filter.device_ids?.length
   );
 
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold">Transactions</h1>
-          <p className="text-xs text-muted-foreground">
+          <h1 className="text-lg font-semibold text-[var(--color-fg)]">Transactions</h1>
+          <p className="text-xs text-[var(--color-fg-muted)]">
             {data ? `${data.total.toLocaleString()} records` : ""}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="rounded-lg border border-border bg-card p-3 flex flex-wrap gap-3 items-end">
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 flex flex-wrap gap-3 items-end">
         <DateRangePicker
           label="Date Range"
           from={filter.date_from ?? null}
           to={filter.date_to ?? null}
-          onChange={(from, to) => setFilter(f => ({ ...f, page: 1, date_from: from, date_to: to }))}
+          onChange={(from, to) => setFilter((f) => ({ ...f, page: 1, date_from: from, date_to: to }))}
         />
-
         <MultiSelect
           label="Site"
           placeholder="All Sites"
-          options={sites.map(s => ({ value: s.id, label: s.name }))}
+          options={sites.map((s) => ({ value: s.id, label: s.name }))}
           selected={filter.site_ids ?? []}
-          onChange={vals => setFilter(f => ({
+          onChange={(vals) => setFilter((f) => ({
             ...f, page: 1,
             site_ids: vals.length ? vals : null,
-            bay_ids: null, // reset bay when site changes
+            bay_ids: null,
           }))}
         />
-
         <MultiSelect
           label="Bay"
           placeholder="All Bays"
-          options={filteredBays.map(b => ({ value: b.id, label: b.bay_number }))}
+          options={filteredBays.map((b) => ({ value: b.id, label: b.bay_number }))}
           selected={filter.bay_ids ?? []}
-          onChange={vals => setFilter(f => ({ ...f, page: 1, bay_ids: vals.length ? vals : null }))}
+          onChange={(vals) => setFilter((f) => ({ ...f, page: 1, bay_ids: vals.length ? vals : null }))}
         />
-
         <MultiSelect
           label="Device"
           placeholder="All Devices"
-          options={devices.map(d => ({ value: d.id, label: d.name ?? d.mac }))}
+          options={devices.map((d) => ({ value: d.id, label: d.name ?? d.mac }))}
           selected={filter.device_ids ?? []}
-          onChange={vals => setFilter(f => ({ ...f, page: 1, device_ids: vals.length ? vals : null }))}
+          onChange={(vals) => setFilter((f) => ({ ...f, page: 1, device_ids: vals.length ? vals : null }))}
         />
-
         <div className="flex gap-2 items-end">
           {hasActiveFilter && (
-            <button onClick={() => setFilter({ ...DEFAULT_FILTER })}
-              className="h-8 px-2.5 rounded border border-input bg-card text-foreground text-xs hover:bg-accent flex items-center gap-1">
+            <button
+              onClick={() => setFilter({ ...DEFAULT_FILTER })}
+              className="h-8 px-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-fg)] text-xs hover:bg-[var(--color-bg)] flex items-center gap-1"
+            >
               <X size={11} /> Clear
             </button>
           )}
-          <button onClick={() => load(filter)}
-            className="h-8 px-3 rounded bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1">
+          <button
+            onClick={() => load(filter)}
+            className="h-8 px-3 rounded-lg bg-[#db0b31] text-white text-xs hover:bg-[#b80929] flex items-center gap-1 transition-colors"
+          >
             <Search size={12} /> Search
           </button>
         </div>
       </div>
 
       {/* Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm table-dense">
-            <thead className="bg-muted/50 border-b border-border">
+            <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
                 <Th col="transaction_no" label="Sno" />
                 <Th col="transaction_date" label="Date" />
@@ -161,20 +162,20 @@ export default function Transactions() {
                 <Th col="totaliser_start_milli" label="Tot. Start" />
                 <Th col="totaliser_end_milli" label="Tot. End" />
                 <Th col="preset_milli" label="Preset" />
-                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Issued</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Diff</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Dev%</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Flags</th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">Issued</th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">Diff</th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">Dev%</th>
+                <th className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">Flags</th>
                 <th className="px-3 py-2"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {loading && <tr><td colSpan={15}><LoadingState /></td></tr>}
               {error && <tr><td colSpan={15}><ErrorState message={error} /></td></tr>}
               {!loading && !error && data?.rows.length === 0 && (
                 <tr><td colSpan={15}><EmptyState message="No transactions found." /></td></tr>
               )}
-              {!loading && data?.rows.map(row => {
+              {!loading && data?.rows.map((row) => {
                 const c = row.calc;
                 const flags = c ? [
                   c.is_abnormal_delta && "Δ<0",
@@ -182,19 +183,21 @@ export default function Transactions() {
                   c.is_abnormal_duration && "Long",
                 ].filter(Boolean) : [];
                 return (
-                  <tr key={row.id} className="hover:bg-muted/30">
-                    <td className="px-3 py-1.5 text-muted-foreground">{row.transaction_no ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-foreground">{row.transaction_date}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{row.start_at ?? "—"}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">{row.end_at ?? "—"}</td>
-                    <td className="px-3 py-1.5 font-mono text-xs text-foreground">{row.device_mac}</td>
-                    <td className="px-3 py-1.5 text-foreground">{row.site_name ?? <span className="text-amber-500 text-xs">Unmapped</span>}</td>
-                    <td className="px-3 py-1.5 text-foreground">{row.bay_number ?? "—"}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.totaliser_start_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.totaliser_end_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{fmt(row.preset_milli)}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{c ? fmt(c.issued_milli) : "—"}</td>
-                    <td className="px-3 py-1.5 tabular-nums text-right text-foreground">{c ? fmt(c.difference_milli) : "—"}</td>
+                  <tr key={row.id} className="hover:bg-[var(--color-bg)]">
+                    <td className="px-3 py-1.5 text-[var(--color-fg-muted)]">{row.transaction_no ?? "—"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{row.transaction_date}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg-muted)]">{row.start_at ?? "—"}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg-muted)]">{row.end_at ?? "—"}</td>
+                    <td className="px-3 py-1.5 font-mono text-xs text-[var(--color-fg)]">{row.device_mac}</td>
+                    <td className="px-3 py-1.5 text-[var(--color-fg)]">
+                      {row.site_name ?? <span className="text-amber-500 text-xs">Unmapped</span>}
+                    </td>
+                    <td className="px-3 py-1.5 text-[var(--color-fg)]">{row.bay_number ?? "—"}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-[var(--color-fg)]">{fmt(row.totaliser_start_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-[var(--color-fg)]">{fmt(row.totaliser_end_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-[var(--color-fg)]">{fmt(row.preset_milli)}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-[var(--color-fg)]">{c ? fmt(c.issued_milli) : "—"}</td>
+                    <td className="px-3 py-1.5 tabular-nums text-right text-[var(--color-fg)]">{c ? fmt(c.difference_milli) : "—"}</td>
                     <td className="px-3 py-1.5"><DevBadge pct={c?.deviation_pct ?? null} /></td>
                     <td className="px-3 py-1.5">
                       {flags.length > 0 && (
@@ -204,7 +207,7 @@ export default function Transactions() {
                       )}
                     </td>
                     <td className="px-3 py-1.5">
-                      <button onClick={() => setDetail(row)} className="text-muted-foreground hover:text-foreground">
+                      <button onClick={() => setDetail(row)} className="text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]">
                         <Eye size={14} />
                       </button>
                     </td>
@@ -215,9 +218,9 @@ export default function Transactions() {
           </table>
         </div>
         {data && (
-          <div className="px-4 py-2 border-t border-border">
+          <div className="px-4 py-2 border-t border-[var(--color-border)]">
             <Pagination page={filter.page} pageSize={filter.page_size} total={data.total}
-              onPage={p => setFilter(f => ({ ...f, page: p }))} />
+              onPage={(p) => setFilter((f) => ({ ...f, page: p }))} />
           </div>
         )}
       </div>
@@ -249,14 +252,16 @@ export default function Transactions() {
                 ] : []),
               ].map(([k, v]) => (
                 <div key={k} className="flex gap-2">
-                  <span className="text-muted-foreground w-40 shrink-0">{k}</span>
-                  <span className="font-medium text-foreground">{v}</span>
+                  <span className="text-[var(--color-fg-muted)] w-40 shrink-0">{k}</span>
+                  <span className="font-medium text-[var(--color-fg)]">{v}</span>
                 </div>
               ))}
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">Raw row (source)</p>
-              <pre className="bg-muted rounded p-2 text-xs text-foreground overflow-x-auto whitespace-pre-wrap break-all">{detail.raw_row}</pre>
+              <p className="text-xs text-[var(--color-fg-muted)] mb-1">Raw row (source)</p>
+              <pre className="bg-[var(--color-bg)] rounded-lg p-2 text-xs text-[var(--color-fg)] overflow-x-auto whitespace-pre-wrap break-all border border-[var(--color-border)]">
+                {detail.raw_row}
+              </pre>
             </div>
           </div>
         )}
