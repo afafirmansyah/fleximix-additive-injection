@@ -4,7 +4,7 @@ import { LoadingState, ErrorState, EmptyState, Pagination, SeverityBadge } from 
 import DateRangePicker from "@/components/DateRangePicker";
 import MultiSelect from "@/components/MultiSelect";
 import { todayIST, mtdStart } from "@/lib/utils";
-import { Search, X } from "lucide-react";
+import { Search, X, Bell } from "lucide-react";
 
 const DEFAULT_FILTER: AlarmFilter = {
   date_from: mtdStart(), date_to: todayIST(),
@@ -50,7 +50,9 @@ export default function Alarms() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-[var(--color-fg)]">Alarms</h1>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+            <Bell size={18} className="text-[#db0b31]" /> Alarms
+          </h1>
           <p className="text-xs text-[var(--color-fg-muted)]">{data ? `${data.total.toLocaleString()} records` : ""}</p>
         </div>
       </div>
@@ -58,27 +60,23 @@ export default function Alarms() {
       {/* Filters */}
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 flex flex-wrap gap-3 items-end">
         <DateRangePicker
-          label="Date Range"
           from={filter.date_from ?? null}
           to={filter.date_to ?? null}
           onChange={(from, to) => setFilter((f) => ({ ...f, page: 1, date_from: from, date_to: to }))}
         />
         <MultiSelect
-          label="Site"
           placeholder="All Sites"
           options={sites.map((s) => ({ value: s.id, label: s.name }))}
           selected={filter.site_ids ?? []}
           onChange={(vals) => setFilter((f) => ({ ...f, page: 1, site_ids: vals.length ? vals : null }))}
         />
         <MultiSelect
-          label="Device"
           placeholder="All Devices"
           options={devices.map((d) => ({ value: d.id, label: d.name ?? d.mac }))}
           selected={filter.device_ids ?? []}
           onChange={(vals) => setFilter((f) => ({ ...f, page: 1, device_ids: vals.length ? vals : null }))}
         />
         <MultiSelect
-          label="Severity"
           placeholder="All Severities"
           options={SEVERITY_OPTIONS}
           selected={filter.severities ?? []}

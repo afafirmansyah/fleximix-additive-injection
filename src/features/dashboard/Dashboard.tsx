@@ -5,7 +5,7 @@ import DateRangePicker from "@/components/DateRangePicker";
 import { todayIST, mtdStart } from "@/lib/utils";
 import {
   ArrowLeftRight, Bell, AlertTriangle, Cpu, MapPin, Layers,
-  Upload, Activity,
+  Upload, Activity, LayoutDashboard,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
@@ -44,7 +44,9 @@ export default function Dashboard() {
       {/* Header + filter */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-[var(--color-fg)]">Dashboard</h1>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+            <LayoutDashboard size={18} className="text-[#db0b31]" /> Dashboard
+          </h1>
           <p className="text-xs text-[var(--color-fg-muted)]">Overview of additive dosing operations</p>
         </div>
         <div className="flex items-center gap-2 text-sm">

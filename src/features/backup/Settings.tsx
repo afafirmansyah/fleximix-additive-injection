@@ -3,7 +3,7 @@ import { save, open } from "@tauri-apps/plugin-dialog";
 import { api, type SeverityMapRow } from "@/lib/api";
 import { Button, Input, showToast, LoadingState, SeverityBadge } from "@/components/ui";
 import { useAuth, canRestore } from "@/features/auth/useAuth";
-import { HardDrive, Shield, Bell } from "lucide-react";
+import { HardDrive, Shield, Bell, Settings as SettingsIcon } from "lucide-react";
 
 export default function Settings() {
   const { session } = useAuth();
@@ -59,7 +59,9 @@ export default function Settings() {
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-lg font-semibold text-[var(--color-fg)]">Settings</h1>
+      <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+        <SettingsIcon size={18} className="text-[#db0b31]" /> Settings
+      </h1>
 
       {/* Backup */}
       <section className={sectionCls}>

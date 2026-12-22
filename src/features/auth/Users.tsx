@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { api, type UserRow } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
 import { useAuth, ROLE_LABELS } from "@/features/auth/useAuth";
-import { Plus, KeyRound, UserCheck, UserX, Unlock, Pencil } from "lucide-react";
+import { Plus, KeyRound, UserCheck, UserX, Unlock, Pencil, Users as UsersIcon } from "lucide-react";
 
 const ROLE_OPTIONS = [
   { value: "super_admin", label: "Super Admin" },
@@ -78,7 +78,9 @@ export default function Users() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-[var(--color-fg)]">User Management</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+          <UsersIcon size={18} className="text-[#db0b31]" /> User Management
+        </h1>
         <Button size="sm" onClick={() => { setForm({ username: "", full_name: "", password: "", role_id: "operator" }); setFormError(null); setCreateModal(true); }}>
           <Plus size={14} /> New User
         </Button>
@@ -150,7 +152,7 @@ export default function Users() {
           <Input label="Full Name" value={form.full_name} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))} />
           <Input label="Initial Password" type="password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
           <Select label="Role" value={form.role_id} onChange={(e) => setForm((f) => ({ ...f, role_id: e.target.value }))} options={ROLE_OPTIONS} />
-          {formError && <p className="text-xs text-red-600 dark:text-red-400">{formError}</p>}
+          {formError && <p className="text-xs text-red-700">{formError}</p>}
         </div>
       </Modal>
 

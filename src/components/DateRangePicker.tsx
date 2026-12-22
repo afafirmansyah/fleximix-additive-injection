@@ -27,7 +27,6 @@ interface Props {
 
 function fmt(d: string | null): string {
   if (!d) return "";
-  // YYYY-MM-DD → DD/MM/YYYY for display
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
 }
@@ -99,24 +98,18 @@ export default function DateRangePicker({
             "bg-[var(--color-surface)] border border-[var(--color-border)]"
           )}>
             <RangeCalendarRoot value={value} onChange={handleRangeChange}>
-              {/* Header */}
               <RangeCalendarHeader className="flex items-center justify-between mb-3 gap-2">
                 <RangeCalendarNavButton
                   slot="previous"
                   className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold"
-                >
-                  ‹
-                </RangeCalendarNavButton>
+                >‹</RangeCalendarNavButton>
                 <RangeCalendarHeading className="text-sm font-semibold text-[var(--color-fg)] flex-1 text-center" />
                 <RangeCalendarNavButton
                   slot="next"
                   className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold"
-                >
-                  ›
-                </RangeCalendarNavButton>
+                >›</RangeCalendarNavButton>
               </RangeCalendarHeader>
 
-              {/* Grid */}
               <RangeCalendarGrid>
                 <RangeCalendarGridHeader>
                   {(day) => (
@@ -128,19 +121,46 @@ export default function DateRangePicker({
 
                 <RangeCalendarGridBody>
                   {(date) => (
-                    <RangeCalendarCell date={date}>
-                      {({ formattedDate, isDisabled, isSelectionStart, isSelectionEnd }) => (
-                        <span className={cn(
-                          "w-9 h-9 text-xs flex items-center justify-center cursor-pointer transition-colors select-none",
-                          !isSelectionStart && !isSelectionEnd && "rounded-lg hover:bg-[#db0b31]/10 text-[var(--color-fg)]",
-                          isSelectionStart && "bg-[#db0b31] text-white font-semibold rounded-l-lg rounded-r-none",
-                          isSelectionEnd && "bg-[#db0b31] text-white font-semibold rounded-r-lg rounded-l-none",
-                          isSelectionStart && isSelectionEnd && "rounded-lg",
-                          isDisabled && "opacity-25 cursor-not-allowed pointer-events-none",
-                        )}>
-                          {formattedDate}
-                        </span>
-                      )}
+                    <RangeCalendarCell
+                      date={date}
+                      className="p-0 outline-none"
+                    >
+                      {({ formattedDate, isDisabled, isSelectionStart, isSelectionEnd, isHovered }) => {
+                        // Determine if this date is "in range" by checking if value exists
+                        // and the date is between start and end (exclusive)
+                        const inRange = (() => {
+                          if (!value) return false;
+                          if (isSelectionStart || isSelectionEnd) return false;
+                          try {
+                            const d = date.toString();
+                            const s = value.start.toString();
+                            const e = value.end.toString();
+                            return d > s && d < e;
+                          } catch { return false; }
+                        })();
+
+                        return (
+                          <span className={cn(
+                            "w-9 h-9 text-xs flex items-center justify-center transition-colors select-none cursor-pointer",
+                            // default
+                            !isSelectionStart && !isSelectionEnd && !inRange && "rounded-lg text-[var(--color-fg)]",
+                            // hover (non-selected)
+                            !isSelectionStart && !isSelectionEnd && !inRange && isHovered && "bg-slate-100",
+                            // in-range: light red background, no radius
+                            inRange && "bg-[#fde8ec] text-[#7f0a1e] rounded-none",
+                            // start: red, left-rounded
+                            isSelectionStart && !isSelectionEnd && "bg-[#db0b31] text-white font-semibold rounded-l-lg rounded-r-none",
+                            // end: red, right-rounded
+                            isSelectionEnd && !isSelectionStart && "bg-[#db0b31] text-white font-semibold rounded-r-lg rounded-l-none",
+                            // single day (start === end)
+                            isSelectionStart && isSelectionEnd && "bg-[#db0b31] text-white font-semibold rounded-lg",
+                            // disabled
+                            isDisabled && "opacity-25 cursor-not-allowed pointer-events-none",
+                          )}>
+                            {formattedDate}
+                          </span>
+                        );
+                      }}
                     </RangeCalendarCell>
                   )}
                 </RangeCalendarGridBody>

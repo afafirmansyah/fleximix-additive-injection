@@ -48,7 +48,9 @@ export default function Reports() {
   return (
     <div className="p-6 space-y-5">
       <div>
-        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Reports</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+          <FileText size={18} className="text-[#db0b31]" /> Reports
+        </h1>
         <p className="text-xs text-[var(--color-fg-muted)]">
           Export transaction and alarm data. Units marked (unit unconfirmed) pending vendor confirmation.
         </p>
@@ -57,7 +59,6 @@ export default function Reports() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3 items-end p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
         <DateRangePicker
-          label="Date Range"
           from={dateFrom}
           to={dateTo}
           onChange={(from, to) => { setDateFrom(from); setDateTo(to); }}

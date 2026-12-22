@@ -90,7 +90,7 @@ export function Input({ label, error, className, id, ...props }: InputProps) {
         )}
         {...props}
       />
-      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="text-xs text-red-700">{error}</p>}
     </div>
   );
 }
@@ -127,7 +127,7 @@ export function Select({ label, error, options, className, id, ...props }: Selec
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="text-xs text-red-700">{error}</p>}
     </div>
   );
 }
@@ -140,12 +140,12 @@ interface BadgeProps {
 }
 export function Badge({ variant = "default", children, className }: BadgeProps) {
   const styles: Record<string, string> = {
-    default: "bg-[#db0b31]/10 text-[#db0b31]",
-    success: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
-    warning: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-    danger:  "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-    info:    "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-    muted:   "bg-[var(--color-border-subtle)] text-[var(--color-fg-muted)]",
+    default: "bg-[#fde8ec] text-[#9b0722] border border-[#f5b8c4]",
+    success: "bg-green-100 text-green-800 border border-green-300",
+    warning: "bg-amber-100 text-amber-800 border border-amber-300",
+    danger:  "bg-red-100 text-red-800 border border-red-300",
+    info:    "bg-blue-100 text-blue-800 border border-blue-300",
+    muted:   "bg-slate-100 text-slate-600 border border-slate-200",
   };
   return (
     <span
@@ -199,7 +199,7 @@ export function EmptyState({ message = "No data found." }: { message?: string })
 }
 export function ErrorState({ message }: { message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-red-600 dark:text-red-400">
+    <div className="flex flex-col items-center justify-center py-16 text-red-700">
       <XCircle size={32} className="mb-2 opacity-60" />
       <p className="text-sm">{message}</p>
     </div>

@@ -4,7 +4,7 @@ import { LoadingState, ErrorState, EmptyState, Pagination, Badge, Modal, Button 
 import DateRangePicker from "@/components/DateRangePicker";
 import MultiSelect from "@/components/MultiSelect";
 import { todayIST, mtdStart } from "@/lib/utils";
-import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle, X } from "lucide-react";
+import { Search, ChevronUp, ChevronDown, Eye, AlertTriangle, X, ArrowLeftRight } from "lucide-react";
 
 const DEFAULT_FILTER: TransactionFilter = {
   date_from: mtdStart(), date_to: todayIST(),
@@ -88,7 +88,9 @@ export default function Transactions() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold text-[var(--color-fg)]">Transactions</h1>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+            <ArrowLeftRight size={18} className="text-[#db0b31]" /> Transactions
+          </h1>
           <p className="text-xs text-[var(--color-fg-muted)]">
             {data ? `${data.total.toLocaleString()} records` : ""}
           </p>
@@ -98,13 +100,11 @@ export default function Transactions() {
       {/* Filters */}
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 flex flex-wrap gap-3 items-end">
         <DateRangePicker
-          label="Date Range"
           from={filter.date_from ?? null}
           to={filter.date_to ?? null}
           onChange={(from, to) => setFilter((f) => ({ ...f, page: 1, date_from: from, date_to: to }))}
         />
         <MultiSelect
-          label="Site"
           placeholder="All Sites"
           options={sites.map((s) => ({ value: s.id, label: s.name }))}
           selected={filter.site_ids ?? []}
@@ -115,14 +115,12 @@ export default function Transactions() {
           }))}
         />
         <MultiSelect
-          label="Bay"
           placeholder="All Bays"
           options={filteredBays.map((b) => ({ value: b.id, label: b.bay_number }))}
           selected={filter.bay_ids ?? []}
           onChange={(vals) => setFilter((f) => ({ ...f, page: 1, bay_ids: vals.length ? vals : null }))}
         />
         <MultiSelect
-          label="Device"
           placeholder="All Devices"
           options={devices.map((d) => ({ value: d.id, label: d.name ?? d.mac }))}
           selected={filter.device_ids ?? []}

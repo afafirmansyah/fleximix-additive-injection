@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type AuditLogRow } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Pagination } from "@/components/ui";
+import { ClipboardList } from "lucide-react";
 
 export default function AuditLogs() {
   const [rows, setRows] = useState<AuditLogRow[]>([]);
@@ -20,7 +21,9 @@ export default function AuditLogs() {
 
   return (
     <div className="p-6 space-y-4">
-      <h1 className="text-lg font-semibold text-[var(--color-fg)]">Audit Logs</h1>
+      <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+        <ClipboardList size={18} className="text-[#db0b31]" /> Audit Logs
+      </h1>
 
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
         <div className="overflow-x-auto">

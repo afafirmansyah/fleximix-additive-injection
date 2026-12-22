@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { api, type Bay, type Site } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
 import MultiSelect from "@/components/MultiSelect";
-import { Plus, Pencil, PowerOff, RefreshCw, Trash2 } from "lucide-react";
+import { Plus, Pencil, PowerOff, RefreshCw, Trash2, Layers } from "lucide-react";
 
 export default function Bays() {
   const [bays, setBays] = useState<Bay[]>([]);
@@ -74,7 +74,9 @@ export default function Bays() {
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Bays</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+          <Layers size={18} className="text-[#db0b31]" /> Bays
+        </h1>
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
             <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}
@@ -122,17 +124,17 @@ export default function Bays() {
                       </button>
                       {b.is_active ? (
                         <button onClick={() => setDeactivating(b)}
-                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Deactivate">
+                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50" title="Deactivate">
                           <PowerOff size={14} />
                         </button>
                       ) : (
                         <button onClick={() => doReactivate(b)}
-                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
+                          className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50" title="Reactivate">
                           <RefreshCw size={14} />
                         </button>
                       )}
                       <button onClick={() => setDeleting(b)}
-                        className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
+                        className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50" title="Delete">
                         <Trash2 size={14} />
                       </button>
                     </div>

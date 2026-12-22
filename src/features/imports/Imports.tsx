@@ -78,7 +78,9 @@ export default function Imports() {
 
   return (
     <div className="p-6 space-y-5">
-      <h1 className="text-lg font-semibold text-[var(--color-fg)]">File Imports</h1>
+      <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+        <Upload size={18} className="text-[#db0b31]" /> File Imports
+      </h1>
 
       {/* Wizard */}
       <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
@@ -103,7 +105,7 @@ export default function Imports() {
             <div className="text-center">
               <p className="font-medium text-[var(--color-fg)]">Select a file to import</p>
               <p className="text-xs text-[var(--color-fg-muted)] mt-1">Accepts .csv, .xlsx, .xls from FlexiMix devices</p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">⚠ Do not open device files in Excel before importing</p>
+              <p className="text-xs text-amber-700 mt-1">⚠ Do not open device files in Excel before importing</p>
             </div>
             <Button onClick={pickFile}><Upload size={14} /> Choose File</Button>
           </div>
@@ -117,7 +119,7 @@ export default function Imports() {
               <span className="font-medium truncate">{fileName}</span>
             </div>
             {importError && (
-              <div className="rounded-lg border border-red-400 bg-red-50 dark:border-red-800 dark:bg-red-950/40 px-3 py-2 text-xs text-red-800 dark:text-red-300">
+              <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
                 {importError}
               </div>
             )}
@@ -153,7 +155,7 @@ export default function Imports() {
         {/* Step: Summary */}
         {step === "summary" && summary && (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
+            <div className="flex items-center gap-2 text-green-700">
               <CheckCircle size={18} />
               <span className="font-medium">Import complete</span>
             </div>
@@ -237,9 +239,9 @@ export default function Imports() {
                 <tr key={err.id}>
                   <td className="px-2 py-1 text-[var(--color-fg)]">{err.row_number}</td>
                   <td className="px-2 py-1">
-                    {err.severity === "error" && <span className="text-red-700 dark:text-red-400 flex items-center gap-1"><XCircle size={11} />Error</span>}
-                    {err.severity === "warning" && <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1"><AlertTriangle size={11} />Warning</span>}
-                    {err.severity === "duplicate" && <span className="text-blue-700 dark:text-blue-400">Duplicate</span>}
+                    {err.severity === "error" && <span className="text-red-700 flex items-center gap-1"><XCircle size={11} />Error</span>}
+                    {err.severity === "warning" && <span className="text-amber-700 flex items-center gap-1"><AlertTriangle size={11} />Warning</span>}
+                    {err.severity === "duplicate" && <span className="text-blue-700">Duplicate</span>}
                   </td>
                   <td className="px-2 py-1 text-[var(--color-fg)]">{err.message}</td>
                   <td className="px-2 py-1 font-mono text-[10px] max-w-xs truncate text-[var(--color-fg-muted)]" title={err.raw_row}>{err.raw_row}</td>

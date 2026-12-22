@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Device, type Bay, type Site, type AssignmentHistoryRow } from "@/lib/api";
 import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
-import { Plus, Pencil, PowerOff, Link, History, RefreshCw, Trash2 } from "lucide-react";
+import { Plus, Pencil, PowerOff, Link, History, RefreshCw, Trash2, Cpu } from "lucide-react";
 
 export default function Devices() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -101,12 +101,14 @@ export default function Devices() {
   const visible = showInactive ? devices : devices.filter((d) => d.is_active);
 
   const btnCls = "p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-bg)]";
-  const dangerBtnCls = "p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20";
+  const dangerBtnCls = "p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-red-600 hover:bg-red-50";
 
   return (
     <div className="p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-[var(--color-fg)]">Devices</h1>
+        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+          <Cpu size={18} className="text-[#db0b31]" /> Devices
+        </h1>
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
             <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}
@@ -125,7 +127,7 @@ export default function Devices() {
       {!loading && !error && (
         <>
           {unmappedIds.size > 0 && (
-            <div className="rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-3 text-sm font-medium text-amber-900 dark:text-amber-300">
+            <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-amber-900">
               ⚠ {unmappedIds.size} unmapped device(s) — assign them to a bay to link transactions.
             </div>
           )}
@@ -147,8 +149,8 @@ export default function Devices() {
                     <td className="px-3 py-2 text-[var(--color-fg-muted)]">{d.name ?? <span className="italic text-xs">—</span>}</td>
                     <td className="px-3 py-2 text-xs">
                       {unmappedIds.has(d.id)
-                        ? <span className="text-amber-500">Unmapped</span>
-                        : <span className="text-green-600 dark:text-green-400">Assigned</span>}
+                        ? <span className="text-amber-600 font-medium">Unmapped</span>
+                        : <span className="text-green-700">Assigned</span>}
                     </td>
                     <td className="px-3 py-2">
                       <Badge variant={d.is_active ? "success" : "muted"}>{d.is_active ? "Active" : "Inactive"}</Badge>
@@ -162,7 +164,7 @@ export default function Devices() {
                           <button onClick={() => setDeactivating(d)} className={dangerBtnCls} title="Deactivate"><PowerOff size={14} /></button>
                         ) : (
                           <button onClick={() => doReactivate(d)}
-                            className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20" title="Reactivate">
+                            className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-green-600 hover:bg-green-50" title="Reactivate">
                             <RefreshCw size={14} />
                           </button>
                         )}
