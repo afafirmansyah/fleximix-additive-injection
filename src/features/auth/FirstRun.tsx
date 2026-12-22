@@ -74,7 +74,7 @@ export default function FirstRun() {
             <label className="block text-sm font-medium text-[var(--color-fg)] mb-1">Confirm Password</label>
             <input type="password" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </div>
-          {error && <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>}
+          {error && <p className="text-red-600 text-sm">{error}</p>}
           <button
             type="submit"
             disabled={loading}

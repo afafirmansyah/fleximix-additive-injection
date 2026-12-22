@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
-import logoBlack from "@/assets/brand/Hectronic Logo Black.png";
 import logoWhite from "@/assets/brand/Hectronic Logo White.png";
-import { Eye, EyeOff, Lock, User, Moon, Sun } from "lucide-react";
+import logoBlack from "@/assets/brand/Hectronic Logo Black.png";
+import { Eye, EyeOff, Lock, User } from "lucide-react";
 
 export default function Login() {
   const { login, session, loading } = useAuth();
@@ -13,12 +13,6 @@ export default function Login() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("theme", dark ? "dark" : "light");
-  }, [dark]);
 
   useEffect(() => {
     if (!loading && session) {
@@ -35,11 +29,11 @@ export default function Login() {
       navigate(s.must_change_password ? "/change-password" : "/", { replace: true });
     } catch (err: unknown) {
       const e = err as { message?: string; code?: string };
-      if (e.code === "LOCKED") {
-        setError("Account is locked due to too many failed attempts. Try again later.");
-      } else {
-        setError(e.message ?? "Invalid username or password.");
-      }
+      setError(
+        e.code === "LOCKED"
+          ? "Account locked after too many failed attempts. Try again later."
+          : (e.message ?? "Invalid username or password.")
+      );
     } finally {
       setSubmitting(false);
     }
@@ -47,52 +41,68 @@ export default function Login() {
 
   if (loading) return null;
 
+  const inputCls =
+    "w-full h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-fg)] focus:outline-none focus:ring-2 focus:ring-[#db0b31]/40 focus:border-[#db0b31] transition-colors";
+
   return (
     <div className="min-h-screen flex bg-[var(--color-bg)]">
-      {/* Left panel – brand */}
-      <div className="hidden lg:flex flex-col justify-between w-[420px] bg-[#db0b31] p-10 shrink-0">
-        <div>
-          <img src={logoWhite} alt="Hectronic" className="h-8 object-contain" />
-        </div>
-        <div>
-          <h1 className="text-white text-3xl font-bold leading-tight mb-3">
-            FlexiMix Enterprise Suite
+
+      {/* ── Left panel: dark slate brand ── */}
+      <div
+        className="hidden lg:flex flex-col justify-between w-[400px] shrink-0 p-10"
+        style={{ background: "linear-gradient(160deg, #1e293b 0%, #0f172a 100%)" }}
+      >
+        <img src={logoWhite} alt="Hectronic" className="h-7 object-contain object-left" />
+
+        <div className="space-y-4">
+          <div className="w-10 h-1 rounded-full bg-[#db0b31]" />
+          <h1 className="text-white text-2xl font-bold leading-snug">
+            FlexiMix<br />Enterprise Suite
           </h1>
-          <p className="text-white/70 text-sm leading-relaxed">
-            Offline additive dosing transaction management and reporting system.
+          <p className="text-slate-400 text-sm leading-relaxed">
+            Offline additive dosing transaction management and reporting system for FlexiMix devices.
           </p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {["Transactions", "Alarms", "Reports", "Imports"].map((f) => (
+              <span key={f} className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-slate-300">
+                {f}
+              </span>
+            ))}
+          </div>
         </div>
-        <p className="text-white/40 text-xs">© {new Date().getFullYear()} Hectronic India Pvt Ltd</p>
+
+        <p className="text-slate-600 text-xs">© {new Date().getFullYear()} Hectronic India Pvt Ltd</p>
       </div>
 
-      {/* Right panel – form */}
-      <div className="flex-1 flex flex-col items-center justify-center p-8 relative">
-        <button
-          onClick={() => setDark((d) => !d)}
-          className="absolute top-4 right-4 p-2 rounded-lg text-[var(--color-fg-muted)] hover:bg-[var(--color-border-subtle)]"
-          title="Toggle theme"
-        >
-          {dark ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
+      {/* ── Right panel: clean form ── */}
+      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--color-bg)]">
 
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-[360px]">
+
           {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <img src={dark ? logoWhite : logoBlack} alt="Hectronic" className="h-7" />
+            <img src={logoBlack} alt="Hectronic" className="h-7" />
           </div>
 
-          <h2 className="text-2xl font-bold text-[var(--color-fg)] mb-1">Sign in</h2>
-          <p className="text-sm text-[var(--color-fg-muted)] mb-7">
-            Enter your credentials to access the system.
-          </p>
+          {/* Heading */}
+          <div className="mb-7">
+            <h2 className="text-2xl font-bold text-[var(--color-fg)] mb-1">Sign in</h2>
+            <p className="text-sm text-[var(--color-fg-muted)]">
+              Enter your credentials to access the system.
+            </p>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[var(--color-fg)]">Username</label>
+
+            {/* Username */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wide">
+                Username
+              </label>
               <div className="relative">
-                <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-muted)]" />
+                <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-subtle)]" />
                 <input
-                  className="w-full h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-fg)] focus:outline-none focus:ring-2 focus:ring-[#db0b31]"
+                  className={`${inputCls} pl-9 pr-3`}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoFocus
@@ -102,13 +112,16 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[var(--color-fg)]">Password</label>
+            {/* Password */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-[var(--color-fg-muted)] uppercase tracking-wide">
+                Password
+              </label>
               <div className="relative">
-                <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-muted)]" />
+                <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-subtle)]" />
                 <input
                   type={showPw ? "text" : "password"}
-                  className="w-full h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-9 text-sm text-[var(--color-fg)] focus:outline-none focus:ring-2 focus:ring-[#db0b31]"
+                  className={`${inputCls} pl-9 pr-10`}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
@@ -117,7 +130,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-subtle)] hover:text-[var(--color-fg-muted)]"
                   tabIndex={-1}
                 >
                   {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -125,16 +138,19 @@ export default function Login() {
               </div>
             </div>
 
+            {/* Error */}
             {error && (
-              <div className="rounded-lg border border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
-                {error}
+              <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                <span className="shrink-0 mt-0.5">⚠</span>
+                <span>{error}</span>
               </div>
             )}
 
+            {/* Submit */}
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-10 bg-[#db0b31] hover:bg-[#b80929] text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full h-10 bg-[#db0b31] hover:bg-[#b80929] active:bg-[#9a0726] text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
             >
               {submitting && (
                 <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">

@@ -81,7 +81,7 @@ export default function ChangePassword() {
               className="w-full h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-fg)] focus:outline-none focus:ring-2 focus:ring-[#db0b31]"
               value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </div>
-          {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="text-xs text-red-600">{error}</p>}
           <button type="submit" disabled={loading}
             className="w-full h-9 bg-[#db0b31] hover:bg-[#b80929] text-white rounded-lg text-sm font-medium disabled:opacity-50 transition-colors">
             {loading ? "Saving…" : "Set New Password"}

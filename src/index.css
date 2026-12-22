@@ -1,28 +1,32 @@
 @import "tailwindcss";
 
-/* ── HeroUI v3 theme tokens ─────────────────────────────────────────────────── */
+/* ── Theme tokens (light only) ──────────────────────────────────────────────── */
 @layer base {
   :root {
-    /* Brand accent */
+    /* Brand */
     --color-primary:        #db0b31;
     --color-primary-hover:  #b80929;
     --color-primary-fg:     #ffffff;
 
-    /* Surface */
-    --color-bg:             #f8f9fb;
+    /* Page background & surfaces */
+    --color-bg:             #f4f6f9;
     --color-surface:        #ffffff;
-    --color-surface-raised: #ffffff;
-    --color-border:         #e2e6ed;
-    --color-border-subtle:  #edf0f4;
+    --color-border:         #dde1e9;
+    --color-border-subtle:  #eef0f5;
 
     /* Text */
-    --color-fg:             #111827;
-    --color-fg-muted:       #6b7280;
-    --color-fg-subtle:      #9ca3af;
+    --color-fg:             #0f172a;
+    --color-fg-muted:       #64748b;
+    --color-fg-subtle:      #94a3b8;
 
-    /* Sidebar */
-    --color-sidebar:        #f1f3f7;
-    --color-sidebar-border: #e2e6ed;
+    /* Sidebar — always dark slate */
+    --color-sidebar:        #1e293b;
+    --color-sidebar-border: #2d3f55;
+    --color-sidebar-fg:          #cbd5e1;
+    --color-sidebar-fg-muted:    #64748b;
+    --color-sidebar-active-bg:   rgba(219,11,49,0.18);
+    --color-sidebar-active-fg:   #fca5a5;
+    --color-sidebar-hover-bg:    rgba(255,255,255,0.07);
 
     /* Semantic */
     --color-success:        #16a34a;
@@ -33,39 +37,12 @@
     --color-danger-bg:      #fef2f2;
     --color-info:           #2563eb;
     --color-info-bg:        #eff6ff;
-
-    /* Radius */
-    --radius-sm:  0.25rem;
-    --radius-md:  0.375rem;
-    --radius-lg:  0.5rem;
-    --radius-xl:  0.75rem;
-  }
-
-  .dark {
-    --color-bg:             #0f1117;
-    --color-surface:        #181c25;
-    --color-surface-raised: #1e2330;
-    --color-border:         #2a3040;
-    --color-border-subtle:  #232838;
-
-    --color-fg:             #e8ecf4;
-    --color-fg-muted:       #8b95a8;
-    --color-fg-subtle:      #5a6478;
-
-    --color-sidebar:        #13161f;
-    --color-sidebar-border: #1e2330;
-
-    --color-success-bg:     #052e16;
-    --color-warning-bg:     #1c1400;
-    --color-danger-bg:      #1c0505;
-    --color-info-bg:        #0c1a3a;
   }
 }
 
 /* ── Tailwind v4 theme mapping ──────────────────────────────────────────────── */
 @theme {
   --color-primary:        var(--color-primary);
-  --color-primary-hover:  var(--color-primary-hover);
   --color-bg:             var(--color-bg);
   --color-surface:        var(--color-surface);
   --color-border:         var(--color-border);
@@ -79,7 +56,7 @@
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
-  html { height: 100%; }
+  html, body, #root { height: 100%; }
 
   body {
     background-color: var(--color-bg);
@@ -88,41 +65,29 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    height: 100%;
   }
-
-  #root { height: 100%; }
 
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
-}
 
-/* ── HeroUI component overrides ─────────────────────────────────────────────── */
-
-/* Primary color for HeroUI components */
-[data-slot="base"] {
-  --heroui-primary: var(--color-primary);
-}
-
-/* Button primary */
-[data-slot="base"][data-color="primary"],
-button[data-color="primary"] {
-  --heroui-primary: var(--color-primary);
+  /* Native inputs always use light surface */
+  input, textarea, select {
+    color: var(--color-fg);
+    background-color: var(--color-surface);
+  }
+  select option {
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+  }
 }
 
 /* ── Dense table ────────────────────────────────────────────────────────────── */
-.table-dense td,
-.table-dense th {
-  padding: 0.375rem 0.75rem;
-}
+.table-dense td, .table-dense th { padding: 0.375rem 0.75rem; }
 
 /* ── Scrollbar ──────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 3px;
-}
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-fg-muted); }
