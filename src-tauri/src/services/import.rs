@@ -28,6 +28,7 @@ pub struct ImportSummary {
 pub struct ImportBatch {
     pub id: String,
     pub created_by: String,
+    pub created_by_name: Option<String>,
     pub created_at: String,
     pub file_count: i64,
     pub total_imported: i64,
@@ -445,10 +446,11 @@ pub async fn list_batches(
     let ps = page_size.clamp(1, 100);
     let offset = (page.max(1) - 1) * ps;
     Ok(sqlx::query_as(
-        "SELECT b.id, b.created_by, b.created_at,
+        "SELECT b.id, b.created_by, u.full_name as created_by_name, b.created_at,
                 COUNT(f.id) as file_count,
                 COALESCE(SUM(f.imported_rows), 0) as total_imported
          FROM import_batches b
+         LEFT JOIN users u ON u.id = b.created_by
          LEFT JOIN import_batch_files f ON f.import_batch_id = b.id
          GROUP BY b.id
          ORDER BY b.created_at DESC

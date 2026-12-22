@@ -1,6 +1,6 @@
 use crate::error::AppError;
 use crate::services::master_data::{
-    self, AssignmentHistoryRow, Bay, Device, DeviceAssignment, Site, DEFAULT_COMPANY_ID,
+    self, AssignmentHistoryRow, Bay, Device, DeviceAssignment, Product, Site, DEFAULT_COMPANY_ID,
 };
 use crate::AppState;
 use tauri::State;
@@ -90,6 +90,22 @@ pub async fn reactivate_bay(state: State<'_, AppState>, bay_id: String) -> Resul
 pub async fn delete_bay(state: State<'_, AppState>, bay_id: String) -> Result<(), AppError> {
     let s = state.session.require_role(&["super_admin", "admin"])?;
     master_data::delete_bay(&state.pool, &s.user_id, &bay_id).await
+}
+
+#[tauri::command]
+pub async fn list_products(state: State<'_, AppState>) -> Result<Vec<Product>, AppError> {
+    state.session.require()?;
+    master_data::list_products(&state.pool).await
+}
+
+#[tauri::command]
+pub async fn set_device_product(
+    state: State<'_, AppState>,
+    device_id: String,
+    product_id: Option<String>,
+) -> Result<(), AppError> {
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    master_data::set_device_product(&state.pool, &s.user_id, &device_id, product_id.as_deref()).await
 }
 
 #[tauri::command]

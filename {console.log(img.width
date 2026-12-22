@@ -1,0 +1,75 @@
+[eval]:1
+const fs=require(fs);const {createCanvas,loadImage}=require(canvas);loadImage(src/assets/brand/Hectronic
+                                                                                               ^^^^^^^^^
+Unexpected eof
+
+SyntaxError: missing ) after argument list
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:393:10)
+    at evalTypeScript (node:internal/process/execution:261:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.1.0
+node:child_process:967
+    throw err;
+    ^
+
+Error: Command failed: node -e "const fs=require("fs");const {createCanvas,loadImage}=require("canvas");loadImage("src/assets/brand/Hectronic Logo White.png").then(img=,img.height)})"
+[eval]:1
+const fs=require(fs);const {createCanvas,loadImage}=require(canvas);loadImage(src/assets/brand/Hectronic
+                                                                                               ^^^^^^^^^
+Unexpected eof
+
+SyntaxError: missing ) after argument list
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:393:10)
+    at evalTypeScript (node:internal/process/execution:261:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.1.0
+
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:892:11)
+    at execSync (node:child_process:964:15)
+    at [eval]:1:51
+    at runScriptInThisContext (node:internal/vm:218:10)
+    at node:internal/process/execution:456:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:454:60)
+    at evalFunction (node:internal/process/execution:286:30) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(529) [Uint8Array] [
+       91, 101, 118,  97, 108,  93,  58,  49,  13,  10,  99, 111,
+      110, 115, 116,  32, 102, 115,  61, 114, 101, 113, 117, 105,
+      114, 101,  40, 102, 115,  41,  59,  99, 111, 110, 115, 116,
+       32, 123,  99, 114, 101,  97, 116, 101,  67,  97, 110, 118,
+       97, 115,  44, 108, 111,  97, 100,  73, 109,  97, 103, 101,
+      125,  61, 114, 101, 113, 117, 105, 114, 101,  40,  99,  97,
+      110, 118,  97, 115,  41,  59, 108, 111,  97, 100,  73, 109,
+       97, 103, 101,  40, 115, 114,  99,  47,  97, 115, 115, 101,
+      116, 115,  47,  98,
+      ... 429 more items
+    ]
+  ],
+  pid: 8616,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(529) [Uint8Array] [
+     91, 101, 118,  97, 108,  93,  58,  49,  13,  10,  99, 111,
+    110, 115, 116,  32, 102, 115,  61, 114, 101, 113, 117, 105,
+    114, 101,  40, 102, 115,  41,  59,  99, 111, 110, 115, 116,
+     32, 123,  99, 114, 101,  97, 116, 101,  67,  97, 110, 118,
+     97, 115,  44, 108, 111,  97, 100,  73, 109,  97, 103, 101,
+    125,  61, 114, 101, 113, 117, 105, 114, 101,  40,  99,  97,
+    110, 118,  97, 115,  41,  59, 108, 111,  97, 100,  73, 109,
+     97, 103, 101,  40, 115, 114,  99,  47,  97, 115, 115, 101,
+    116, 115,  47,  98,
+    ... 429 more items
+  ]
+}
+
+Node.js v24.1.0

@@ -190,35 +190,34 @@ export default function Imports() {
       <div>
         <h2 className="text-sm font-semibold text-[var(--color-fg)] mb-2">Import History</h2>
         <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-          <table className="w-full text-sm table-dense">
+          <table className="w-full text-xs table-dense">
             <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
-                {["Date", "Created By", "Files", "Total Imported"].map((h) => (
+                {["Date", "Created By", "Name", "Files", "Total Imported"].map((h) => (
                   <th key={h} className="px-3 py-2 text-left text-xs font-medium text-[var(--color-fg-muted)]">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
-              {batchLoading && <tr><td colSpan={4}><LoadingState /></td></tr>}
+              {batchLoading && <tr><td colSpan={5}><LoadingState /></td></tr>}
               {!batchLoading && batches.length === 0 && (
-                <tr><td colSpan={4}><EmptyState message="No imports yet." /></td></tr>
+                <tr><td colSpan={5}><EmptyState message="No imports yet." /></td></tr>
               )}
               {!batchLoading && batches.map((b) => (
                 <tr key={b.id} className="hover:bg-[var(--color-bg)]">
-                  <td className="px-3 py-1.5 text-xs text-[var(--color-fg)]">{b.created_at.slice(0, 16).replace("T", " ")}</td>
-                  <td className="px-3 py-1.5 text-[var(--color-fg-muted)]">{b.created_by}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{b.created_at.slice(0, 16).replace("T", " ")}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{b.created_by}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{b.created_by_name ?? "—"}</td>
                   <td className="px-3 py-1.5 text-[var(--color-fg)]">{b.file_count}</td>
                   <td className="px-3 py-1.5 tabular-nums text-[var(--color-fg)]">{b.total_imported.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {batchTotal > PAGE_SIZE && (
-            <div className="px-3 py-2 border-t border-[var(--color-border)]">
-              <Pagination page={batchPage} pageSize={PAGE_SIZE} total={batchTotal}
-                onPage={(p) => setBatchPage(p)} />
-            </div>
-          )}
+          <div className="px-3 py-2 border-t border-[var(--color-border)]">
+            <Pagination page={batchPage} pageSize={PAGE_SIZE} total={batchTotal}
+              onPage={(p) => setBatchPage(p)} />
+          </div>
         </div>
       </div>
 

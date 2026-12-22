@@ -1,19 +1,23 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type UserRow } from "@/lib/api";
-import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast } from "@/components/ui";
+import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, Select, ConfirmDialog, showToast, Pagination } from "@/components/ui";
 import { useAuth, ROLE_LABELS } from "@/features/auth/useAuth";
 import { Plus, KeyRound, UserCheck, UserX, Unlock, Pencil, Users as UsersIcon } from "lucide-react";
-
-const ROLE_OPTIONS = [
-  { value: "super_admin", label: "Super Admin" },
-  { value: "admin", label: "Admin" },
-  { value: "operator", label: "Operator" },
-  { value: "viewer", label: "Viewer" },
-];
+import MultiSelect from "@/components/MultiSelect";
 
 export default function Users() {
   const { session } = useAuth();
+  const isSuperAdmin = session?.role === "super_admin";
+
+  const ROLE_OPTIONS = [
+    ...(isSuperAdmin ? [{ value: "super_admin", label: "Super Admin" }] : []),
+    { value: "admin", label: "Admin" },
+    { value: "operator", label: "Operator" },
+    { value: "viewer", label: "Viewer" },
+  ];
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 15;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createModal, setCreateModal] = useState(false);
@@ -25,6 +29,8 @@ export default function Users() {
   const [resetPw, setResetPw] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -75,15 +81,42 @@ export default function Users() {
 
   const btnCls = "text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]";
 
+  const filteredUsers = users
+    .filter((u) => roleFilter.length === 0 || roleFilter.includes(u.role_id))
+    .filter((u) => statusFilter.length === 0 || statusFilter.includes(u.is_active ? "active" : "inactive"));
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
-          <UsersIcon size={18} className="text-[#db0b31]" /> User Management
-        </h1>
-        <Button size="sm" onClick={() => { setForm({ username: "", full_name: "", password: "", role_id: "operator" }); setFormError(null); setCreateModal(true); }}>
-          <Plus size={14} /> New User
-        </Button>
+        <div>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+            <UsersIcon size={18} className="text-[#db0b31]" /> User Management
+          </h1>
+          <p className="text-xs text-[var(--color-fg-muted)]">{filteredUsers.length} records</p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 flex flex-wrap gap-3 items-center">
+        <MultiSelect
+          placeholder="All Roles"
+          options={ROLE_OPTIONS}
+          selected={roleFilter}
+          onChange={(v) => { setRoleFilter(v); setPage(1); }}
+        />
+        <MultiSelect
+          placeholder="All Status"
+          options={[
+            { value: "active", label: "Active" },
+            { value: "inactive", label: "Inactive" },
+          ]}
+          selected={statusFilter}
+          onChange={(v) => { setStatusFilter(v); setPage(1); }}
+        />
+        <div className="ml-auto">
+          <Button size="sm" onClick={() => { setForm({ username: "", full_name: "", password: "", role_id: "operator" }); setFormError(null); setCreateModal(true); }}>
+            <Plus size={14} /> New User
+          </Button>
+        </div>
       </div>
 
       {loading && <LoadingState />}
@@ -91,7 +124,7 @@ export default function Users() {
 
       {!loading && !error && (
         <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-          <table className="w-full text-sm table-dense">
+          <table className="w-full text-xs table-dense">
             <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
                 {["Username", "Full Name", "Role", "Status", "Failed Attempts", ""].map((h) => (
@@ -100,24 +133,24 @@ export default function Users() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
-              {users.length === 0 && <tr><td colSpan={6}><EmptyState /></td></tr>}
-              {users.map((u) => (
+              {filteredUsers.length === 0 && <tr><td colSpan={6}><EmptyState /></td></tr>}
+              {filteredUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((u) => (
                 <tr key={u.id} className="hover:bg-[var(--color-bg)]">
-                  <td className="px-3 py-2 font-medium text-[var(--color-fg)]">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">
                     {u.username}
                     {u.id === session?.user_id && <Badge variant="info" className="ml-1">You</Badge>}
                   </td>
-                  <td className="px-3 py-2 text-[var(--color-fg-muted)]">{u.full_name}</td>
-                  <td className="px-3 py-2"><Badge variant="default">{ROLE_LABELS[u.role_id] ?? u.role_id}</Badge></td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{u.full_name}</td>
+                  <td className="px-3 py-1.5"><Badge variant="default">{ROLE_LABELS[u.role_id] ?? u.role_id}</Badge></td>
+                  <td className="px-3 py-1.5">
                     <div className="flex items-center gap-1">
                       <Badge variant={u.is_active ? "success" : "muted"}>{u.is_active ? "Active" : "Inactive"}</Badge>
                       {u.must_change_password && <Badge variant="warning">Must change pw</Badge>}
                       {u.locked_until && <Badge variant="danger">Locked</Badge>}
                     </div>
                   </td>
-                  <td className="px-3 py-2 tabular-nums text-[var(--color-fg)]">{u.failed_attempts}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-1.5 tabular-nums text-[var(--color-fg)]">{u.failed_attempts}</td>
+                  <td className="px-3 py-1.5">
                     <div className="flex items-center gap-2 justify-end">
                       <button onClick={() => { setEditModal(u); setEditForm({ full_name: u.full_name, role_id: u.role_id }); }} className={btnCls} title="Edit"><Pencil size={14} /></button>
                       <button onClick={() => { setResetModal(u); setResetPw(""); }} className={btnCls} title="Reset password"><KeyRound size={14} /></button>
@@ -133,6 +166,11 @@ export default function Users() {
               ))}
             </tbody>
           </table>
+          {filteredUsers.length > PAGE_SIZE && (
+            <div className="px-3 py-2 border-t border-[var(--color-border)]">
+              <Pagination page={page} pageSize={PAGE_SIZE} total={filteredUsers.length} onPage={setPage} />
+            </div>
+          )}
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard, ArrowLeftRight, Bell, FileText, Upload,
-  MapPin, Layers, Cpu, Users, ClipboardList, Settings, LogOut,
+  LayoutDashboard, ArrowLeftRight, Bell, Upload,
+  MapPin, Layers, Cpu, Users, ClipboardList, HardDrive, LogOut,
   ChevronLeft, ChevronRight, KeyRound,
 } from "lucide-react";
 import { useState } from "react";
@@ -26,7 +26,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
       { to: "/alarms", label: "Alarms", icon: Bell },
-      { to: "/reports", label: "Reports", icon: FileText },
       { to: "/imports", label: "File Imports", icon: Upload, show: canImport },
     ],
   },
@@ -43,7 +42,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/users", label: "Users", icon: Users, show: canManageUsers },
       { to: "/audit-logs", label: "Audit Logs", icon: ClipboardList, show: canManageUsers },
-      { to: "/settings", label: "Settings", icon: Settings, show: canSettings },
+      { to: "/settings", label: "Backup & Restore", icon: HardDrive, show: canSettings },
     ],
   },
 ];

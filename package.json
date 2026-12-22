@@ -19,6 +19,8 @@
     "@tauri-apps/plugin-shell": "^2",
     "dayjs": "^1.11.13",
     "framer-motion": "^15.0.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-aria": "^3.54.0",
@@ -26,6 +28,7 @@
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
     "recharts": "^2.15.3",
+    "xlsx": "^0.18.5",
     "zod": "^3.25.67"
   },
   "devDependencies": {

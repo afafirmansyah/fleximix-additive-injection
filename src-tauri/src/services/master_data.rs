@@ -6,6 +6,13 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+pub struct Product {
+    pub id: String,
+    pub name: String,
+    pub unit: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct Site {
     pub id: String,
     pub company_id: String,
@@ -27,6 +34,7 @@ pub struct Device {
     pub mac: String,
     pub name: Option<String>,
     pub product_id: Option<String>,
+    pub product_name: Option<String>,
     pub is_active: bool,
 }
 
@@ -50,6 +58,31 @@ pub struct AssignmentHistoryRow {
     pub site_name: String,
     pub valid_from: String,
     pub valid_to: Option<String>,
+}
+
+pub async fn list_products(pool: &SqlitePool) -> Result<Vec<Product>, AppError> {
+    Ok(sqlx::query_as("SELECT id, name, unit FROM products ORDER BY name")
+        .fetch_all(pool)
+        .await?)
+}
+
+pub async fn set_device_product(
+    pool: &SqlitePool,
+    user_id: &str,
+    device_id: &str,
+    product_id: Option<&str>,
+) -> Result<(), AppError> {
+    let rows = sqlx::query("UPDATE devices SET product_id = ? WHERE id = ?")
+        .bind(product_id)
+        .bind(device_id)
+        .execute(pool)
+        .await?
+        .rows_affected();
+    if rows == 0 {
+        return Err(AppError::NotFound(device_id.to_string()));
+    }
+    audit::log(pool, Some(user_id), "set_device_product", Some("devices"), Some(device_id), None, product_id).await?;
+    Ok(())
 }
 
 // --- Sites ---
@@ -371,11 +404,12 @@ pub async fn delete_bay(pool: &SqlitePool, user_id: &str, bay_id: &str) -> Resul
 // --- Devices ---
 
 pub async fn list_devices(pool: &SqlitePool) -> Result<Vec<Device>, AppError> {
-    Ok(
-        sqlx::query_as("SELECT id, mac, name, product_id, is_active FROM devices ORDER BY mac")
-            .fetch_all(pool)
-            .await?,
+    Ok(sqlx::query_as(
+        "SELECT d.id, d.mac, d.name, d.product_id, p.name as product_name, d.is_active
+         FROM devices d LEFT JOIN products p ON p.id = d.product_id ORDER BY d.mac",
     )
+    .fetch_all(pool)
+    .await?)
 }
 
 pub async fn create_device(
@@ -387,10 +421,13 @@ pub async fn create_device(
     let normalized =
         flexidose_core::mac::normalize_mac(mac).map_err(|e| AppError::Validation(e.to_string()))?;
     let existing: Option<Device> =
-        sqlx::query_as("SELECT id, mac, name, product_id, is_active FROM devices WHERE mac = ?")
-            .bind(&normalized)
-            .fetch_optional(pool)
-            .await?;
+        sqlx::query_as(
+            "SELECT d.id, d.mac, d.name, d.product_id, p.name as product_name, d.is_active
+             FROM devices d LEFT JOIN products p ON p.id = d.product_id WHERE d.mac = ?",
+        )
+        .bind(&normalized)
+        .fetch_optional(pool)
+        .await?;
     if existing.is_some() {
         return Err(AppError::Duplicate(format!(
             "Device {normalized} already exists"
@@ -418,6 +455,7 @@ pub async fn create_device(
         mac: normalized,
         name: name.map(|s| s.to_string()),
         product_id: None,
+        product_name: None,
         is_active: true,
     })
 }
@@ -438,14 +476,13 @@ pub async fn upsert_device(
     .execute(pool)
     .await?;
     // Always fetch the canonical row (may have been inserted above or already existed).
-    Ok(
-        sqlx::query_as(
-            "SELECT id, mac, name, product_id, is_active FROM devices WHERE mac = ?",
-        )
-        .bind(&normalized)
-        .fetch_one(pool)
-        .await?,
+    Ok(sqlx::query_as(
+        "SELECT d.id, d.mac, d.name, d.product_id, p.name as product_name, d.is_active
+         FROM devices d LEFT JOIN products p ON p.id = d.product_id WHERE d.mac = ?",
     )
+    .bind(&normalized)
+    .fetch_one(pool)
+    .await?)
 }
 
 pub async fn update_device(
@@ -632,7 +669,8 @@ pub async fn assign_device(
 
 pub async fn list_unmapped_devices(pool: &SqlitePool) -> Result<Vec<Device>, AppError> {
     Ok(sqlx::query_as(
-        "SELECT d.id, d.mac, d.name, d.product_id, d.is_active FROM devices d
+        "SELECT d.id, d.mac, d.name, d.product_id, p.name as product_name, d.is_active
+         FROM devices d LEFT JOIN products p ON p.id = d.product_id
          WHERE NOT EXISTS (
              SELECT 1 FROM device_assignment_history h
              WHERE h.device_id = d.id AND h.valid_to IS NULL

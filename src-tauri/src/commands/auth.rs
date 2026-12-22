@@ -65,8 +65,8 @@ pub async fn update_user(
 
 #[tauri::command]
 pub async fn list_users(state: State<'_, AppState>) -> Result<Vec<UserRow>, AppError> {
-    state.session.require_role(&["super_admin", "admin"])?;
-    auth_svc::list_users(&state.pool).await
+    let s = state.session.require_role(&["super_admin", "admin"])?;
+    auth_svc::list_users(&state.pool, &s.role).await
 }
 
 #[tauri::command]
@@ -114,7 +114,7 @@ pub async fn set_user_active(
     active: bool,
 ) -> Result<(), AppError> {
     let s = state.session.require_role(&["super_admin", "admin"])?;
-    auth_svc::set_user_active(&state.pool, &s.user_id, &target_user_id, active).await
+    auth_svc::set_user_active(&state.pool, &s.user_id, &s.role, &target_user_id, active).await
 }
 
 #[tauri::command]
@@ -123,5 +123,5 @@ pub async fn unlock_user(
     target_user_id: String,
 ) -> Result<(), AppError> {
     let s = state.session.require_role(&["super_admin", "admin"])?;
-    auth_svc::unlock_user(&state.pool, &s.user_id, &target_user_id).await
+    auth_svc::unlock_user(&state.pool, &s.user_id, &s.role, &target_user_id).await
 }

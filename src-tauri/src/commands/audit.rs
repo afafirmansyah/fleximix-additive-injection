@@ -9,6 +9,7 @@ pub struct AuditLogRow {
     pub id: String,
     pub at: String,
     pub user_id: Option<String>,
+    pub user_name: Option<String>,
     pub action: String,
     pub entity: Option<String>,
     pub entity_id: Option<String>,
@@ -24,7 +25,9 @@ pub async fn get_audit_logs(
     let ps = page_size.clamp(1, 200);
     let offset = (page.max(1) - 1) * ps;
     Ok(sqlx::query_as(
-        "SELECT id, at, user_id, action, entity, entity_id FROM audit_logs ORDER BY at DESC LIMIT ? OFFSET ?"
+        "SELECT a.id, a.at, a.user_id, u.full_name as user_name, a.action, a.entity, a.entity_id
+         FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id
+         ORDER BY a.at DESC LIMIT ? OFFSET ?"
     )
     .bind(ps).bind(offset)
     .fetch_all(&state.pool).await?)

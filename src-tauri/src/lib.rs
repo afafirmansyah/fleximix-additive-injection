@@ -73,9 +73,11 @@ pub fn run() {
             commands::master_data::deactivate_bay,
             commands::master_data::reactivate_bay,
             commands::master_data::delete_bay,
+            commands::master_data::list_products,
             commands::master_data::list_devices,
             commands::master_data::create_device,
             commands::master_data::update_device,
+            commands::master_data::set_device_product,
             commands::master_data::deactivate_device,
             commands::master_data::reactivate_device,
             commands::master_data::delete_device,
@@ -91,6 +93,8 @@ pub fn run() {
             // Transactions
             commands::transactions::get_transactions,
             commands::transactions::get_transaction_detail,
+            // Remap
+            commands::remap::remap_transactions,
             // Alarms
             commands::alarms::get_alarms,
             commands::alarms::get_alarm_severity_map,
@@ -98,6 +102,7 @@ pub fn run() {
             // Dashboard
             commands::dashboard::get_dashboard_kpis,
             commands::dashboard::get_daily_chart,
+            commands::dashboard::get_dashboard_breakdowns,
             // Reports
             commands::reports::export_csv,
             // Backup

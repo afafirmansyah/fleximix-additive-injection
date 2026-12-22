@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { parseDate } from "@internationalized/date";
+import { parseDate, CalendarDate } from "@internationalized/date";
 import {
   RangeCalendarRoot,
   RangeCalendarHeader,
-  RangeCalendarHeading,
   RangeCalendarNavButton,
   RangeCalendarGrid,
   RangeCalendarGridHeader,
@@ -25,16 +24,57 @@ interface Props {
   placeholder?: string;
 }
 
-function fmt(d: string | null): string {
+function fmtDisplay(d: string | null): string {
   if (!d) return "";
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
+}
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function MonthYearNav({
+  focusedValue,
+  onFocusChange,
+}: {
+  focusedValue: DateValue;
+  onFocusChange: (d: DateValue) => void;
+}) {
+  const year = focusedValue.year;
+  const month = focusedValue.month; // 1-based
+
+  const years = Array.from({ length: 21 }, (_, i) => year - 10 + i);
+
+  return (
+    <div className="flex items-center gap-1 flex-1 justify-center">
+      <select
+        value={month}
+        onChange={(e) => onFocusChange(new CalendarDate(year, Number(e.target.value), 1))}
+        className="h-6 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-fg)] px-1 focus:outline-none focus:ring-1 focus:ring-[#db0b31] cursor-pointer"
+      >
+        {MONTHS.map((m, i) => (
+          <option key={m} value={i + 1}>{m}</option>
+        ))}
+      </select>
+      <select
+        value={year}
+        onChange={(e) => onFocusChange(new CalendarDate(Number(e.target.value), month, 1))}
+        className="h-6 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-fg)] px-1 focus:outline-none focus:ring-1 focus:ring-[#db0b31] cursor-pointer"
+      >
+        {years.map((y) => (
+          <option key={y} value={y}>{y}</option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
 export default function DateRangePicker({
   from, to, onChange, label, placeholder = "Select date range…",
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [focusedValue, setFocusedValue] = useState<DateValue>(
+    from ? parseDate(from) : parseDate(new Date().toISOString().slice(0, 10))
+  );
   const containerRef = useRef<HTMLDivElement>(null);
 
   const value: DateRange | null =
@@ -56,7 +96,7 @@ export default function DateRangePicker({
     setOpen(false);
   }
 
-  const display = from && to ? `${fmt(from)} – ${fmt(to)}` : "";
+  const display = from && to ? `${fmtDisplay(from)} – ${fmtDisplay(to)}` : "";
 
   return (
     <div className="space-y-1" ref={containerRef}>
@@ -97,16 +137,23 @@ export default function DateRangePicker({
             "absolute top-full left-0 mt-1 z-50 rounded-xl shadow-2xl p-4",
             "bg-[var(--color-surface)] border border-[var(--color-border)]"
           )}>
-            <RangeCalendarRoot value={value} onChange={handleRangeChange}>
-              <RangeCalendarHeader className="flex items-center justify-between mb-3 gap-2">
+            <RangeCalendarRoot
+              value={value}
+              onChange={handleRangeChange}
+              focusedValue={focusedValue}
+              onFocusChange={setFocusedValue}
+            >
+              <RangeCalendarHeader className="flex items-center justify-between mb-3 gap-1">
                 <RangeCalendarNavButton
                   slot="previous"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold"
+                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold shrink-0"
                 >‹</RangeCalendarNavButton>
-                <RangeCalendarHeading className="text-sm font-semibold text-[var(--color-fg)] flex-1 text-center" />
+
+                <MonthYearNav focusedValue={focusedValue} onFocusChange={setFocusedValue} />
+
                 <RangeCalendarNavButton
                   slot="next"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold"
+                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] transition-colors text-sm font-bold shrink-0"
                 >›</RangeCalendarNavButton>
               </RangeCalendarHeader>
 
@@ -121,40 +168,26 @@ export default function DateRangePicker({
 
                 <RangeCalendarGridBody>
                   {(date) => (
-                    <RangeCalendarCell
-                      date={date}
-                      className="p-0 outline-none"
-                    >
+                    <RangeCalendarCell date={date} className="p-0 outline-none">
                       {({ formattedDate, isDisabled, isSelectionStart, isSelectionEnd, isHovered }) => {
-                        // Determine if this date is "in range" by checking if value exists
-                        // and the date is between start and end (exclusive)
                         const inRange = (() => {
                           if (!value) return false;
                           if (isSelectionStart || isSelectionEnd) return false;
                           try {
                             const d = date.toString();
-                            const s = value.start.toString();
-                            const e = value.end.toString();
-                            return d > s && d < e;
+                            return d > value.start.toString() && d < value.end.toString();
                           } catch { return false; }
                         })();
 
                         return (
                           <span className={cn(
                             "w-9 h-9 text-xs flex items-center justify-center transition-colors select-none cursor-pointer",
-                            // default
                             !isSelectionStart && !isSelectionEnd && !inRange && "rounded-lg text-[var(--color-fg)]",
-                            // hover (non-selected)
                             !isSelectionStart && !isSelectionEnd && !inRange && isHovered && "bg-slate-100",
-                            // in-range: light red background, no radius
                             inRange && "bg-[#fde8ec] text-[#7f0a1e] rounded-none",
-                            // start: red, left-rounded
                             isSelectionStart && !isSelectionEnd && "bg-[#db0b31] text-white font-semibold rounded-l-lg rounded-r-none",
-                            // end: red, right-rounded
                             isSelectionEnd && !isSelectionStart && "bg-[#db0b31] text-white font-semibold rounded-r-lg rounded-l-none",
-                            // single day (start === end)
                             isSelectionStart && isSelectionEnd && "bg-[#db0b31] text-white font-semibold rounded-lg",
-                            // disabled
                             isDisabled && "opacity-25 cursor-not-allowed pointer-events-none",
                           )}>
                             {formattedDate}

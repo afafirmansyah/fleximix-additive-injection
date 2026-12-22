@@ -35,6 +35,8 @@ export const api = {
   listDevices: () => invoke<Device[]>("list_devices"),
   createDevice: (mac: string, name?: string) => invoke<Device>("create_device", { mac, name: name ?? null }),
   updateDevice: (deviceId: string, name: string | null) => invoke<void>("update_device", { deviceId, name }),
+  setDeviceProduct: (deviceId: string, productId: string | null) => invoke<void>("set_device_product", { deviceId, productId }),
+  listProducts: () => invoke<Product[]>("list_products"),
   deactivateDevice: (deviceId: string) => invoke<void>("deactivate_device", { deviceId }),
   reactivateDevice: (deviceId: string) => invoke<void>("reactivate_device", { deviceId }),
   deleteDevice: (deviceId: string) => invoke<void>("delete_device", { deviceId }),
@@ -65,6 +67,7 @@ export const api = {
   // Dashboard
   getDashboardKpis: (filter: DashboardFilter) => invoke<DashboardKpis>("get_dashboard_kpis", { filter }),
   getDailyChart: (filter: DashboardFilter) => invoke<DailyChartRow[]>("get_daily_chart", { filter }),
+  getDashboardBreakdowns: (filter: DashboardFilter) => invoke<DashboardBreakdowns>("get_dashboard_breakdowns", { filter }),
 
   // Reports
   exportCsv: (filter: TransactionFilter) => invoke<string>("export_csv", { filter }),
@@ -83,9 +86,10 @@ export interface UserRow {
   is_active: boolean; must_change_password: boolean;
   failed_attempts: number; locked_until: string | null; created_at: string;
 }
+export interface Product { id: string; name: string; unit: string | null; }
 export interface Site { id: string; company_id: string; name: string; is_active: boolean; }
 export interface Bay { id: string; site_id: string; bay_number: string; is_active: boolean; }
-export interface Device { id: string; mac: string; name: string | null; product_id: string | null; is_active: boolean; }
+export interface Device { id: string; mac: string; name: string | null; product_id: string | null; product_name: string | null; is_active: boolean; }
 export interface DeviceAssignment { id: string; device_id: string; bay_id: string; valid_from: string; valid_to: string | null; }
 export interface AssignmentHistoryRow {
   id: string; device_id: string; device_mac: string; bay_id: string;
@@ -98,7 +102,7 @@ export interface ImportSummary {
   rejected_rows: number; unmapped_rows: number; warning_rows: number;
 }
 export interface ImportBatch {
-  id: string; created_by: string; created_at: string; file_count: number; total_imported: number;
+  id: string; created_by: string; created_by_name: string | null; created_at: string; file_count: number; total_imported: number;
 }
 export interface ImportError {
   id: string; file_id: string; row_number: number; severity: string;
@@ -119,6 +123,8 @@ export interface CalcResult {
 export interface TransactionRow {
   id: string; transaction_no: string | null; transaction_date: string;
   start_at: string | null; end_at: string | null; device_mac: string;
+  device_name: string | null;
+  device_product: string | null;
   site_name: string | null; bay_number: string | null;
   totaliser_start_milli: number | null; totaliser_end_milli: number | null;
   preset_milli: number | null; tt_comp_milli: number | null; ppm_milli: number | null;
@@ -129,20 +135,21 @@ export interface TransactionPage { rows: TransactionRow[]; total: number; page: 
 export interface AlarmFilter {
   date_from?: string | null; date_to?: string | null;
   site_ids?: string[] | null;
+  bay_ids?: string[] | null;
   device_ids?: string[] | null;
   severities?: string[] | null;
   page: number; page_size: number;
 }
 export interface AlarmRow {
   id: string; alarm_at: string; alarm_type: string; alarm_code: string | null;
-  description: string | null; device_mac: string; site_name: string | null;
+  description: string | null; device_product: string | null; site_name: string | null;
   bay_number: string | null; severity: string | null; source_transaction_id: string | null;
 }
 export interface AlarmPage { rows: AlarmRow[]; total: number; page: number; page_size: number; }
 export interface SeverityMapRow { alarm_type: string; alarm_code: string; severity: string; }
 export interface DashboardFilter {
   date_from?: string | null; date_to?: string | null;
-  site_id?: string | null; bay_id?: string | null; device_id?: string | null;
+  site_ids?: string[] | null; bay_ids?: string[] | null; device_ids?: string[] | null;
 }
 export interface DashboardKpis {
   total_transactions: number; total_issued_milli: number; total_preset_milli: number;
@@ -150,4 +157,7 @@ export interface DashboardKpis {
   total_alarms: number; critical_alarms: number; unmapped_devices: number; recent_imports: number;
 }
 export interface DailyChartRow { date: string; transaction_count: number; total_issued_milli: number; alarm_count: number; }
-export interface AuditLogRow { id: string; at: string; user_id: string | null; action: string; entity: string | null; entity_id: string | null; }
+export interface BreakdownRow { label: string; transaction_count: number; total_issued_milli: number; total_preset_milli: number; alarm_count: number; }
+export interface AlarmTypeRow { alarm_type: string; count: number; }
+export interface DashboardBreakdowns { by_site: BreakdownRow[]; by_bay: BreakdownRow[]; by_product: BreakdownRow[]; alarm_types: AlarmTypeRow[]; }
+export interface AuditLogRow { id: string; at: string; user_id: string | null; user_name: string | null; action: string; entity: string | null; entity_id: string | null; }

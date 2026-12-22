@@ -396,25 +396,44 @@ pub async fn update_user(
     Ok(())
 }
 
-pub async fn list_users(pool: &SqlitePool) -> Result<Vec<UserRow>, AppError> {
-    Ok(sqlx::query_as(
+pub async fn list_users(pool: &SqlitePool, actor_role: &str) -> Result<Vec<UserRow>, AppError> {
+    let sql = if actor_role == "super_admin" {
         "SELECT u.id, u.username, u.full_name, ur.role_id,
                 u.is_active, u.must_change_password, u.failed_attempts,
                 u.locked_until, u.created_at
          FROM users u
          LEFT JOIN user_roles ur ON ur.user_id = u.id
-         ORDER BY u.created_at",
-    )
-    .fetch_all(pool)
-    .await?)
+         ORDER BY u.created_at"
+    } else {
+        "SELECT u.id, u.username, u.full_name, ur.role_id,
+                u.is_active, u.must_change_password, u.failed_attempts,
+                u.locked_until, u.created_at
+         FROM users u
+         LEFT JOIN user_roles ur ON ur.user_id = u.id
+         WHERE ur.role_id != 'super_admin'
+         ORDER BY u.created_at"
+    };
+    Ok(sqlx::query_as(sql).fetch_all(pool).await?)
 }
 
 pub async fn set_user_active(
     pool: &SqlitePool,
     actor_id: &str,
+    actor_role: &str,
     target_user_id: &str,
     active: bool,
 ) -> Result<(), AppError> {
+    // Admin cannot activate/deactivate super_admin
+    let target_role: Option<(String,)> =
+        sqlx::query_as("SELECT role_id FROM user_roles WHERE user_id = ? LIMIT 1")
+            .bind(target_user_id)
+            .fetch_optional(pool)
+            .await?;
+    if let Some((role,)) = target_role {
+        if role == "super_admin" && actor_role != "super_admin" {
+            return Err(AppError::Forbidden);
+        }
+    }
     let now = now_ist();
     sqlx::query("UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?")
         .bind(active as i64)
@@ -442,8 +461,20 @@ pub async fn set_user_active(
 pub async fn unlock_user(
     pool: &SqlitePool,
     actor_id: &str,
+    actor_role: &str,
     target_user_id: &str,
 ) -> Result<(), AppError> {
+    // Admin cannot unlock super_admin
+    let target_role: Option<(String,)> =
+        sqlx::query_as("SELECT role_id FROM user_roles WHERE user_id = ? LIMIT 1")
+            .bind(target_user_id)
+            .fetch_optional(pool)
+            .await?;
+    if let Some((role,)) = target_role {
+        if role == "super_admin" && actor_role != "super_admin" {
+            return Err(AppError::Forbidden);
+        }
+    }
     let now = now_ist();
     sqlx::query(
         "UPDATE users SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?",

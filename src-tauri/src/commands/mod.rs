@@ -7,3 +7,4 @@ pub mod import;
 pub mod master_data;
 pub mod reports;
 pub mod transactions;
+pub mod remap;

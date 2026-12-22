@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { api, type Site } from "@/lib/api";
-import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, ConfirmDialog, showToast } from "@/components/ui";
+import { LoadingState, ErrorState, EmptyState, Badge, Modal, Button, Input, ConfirmDialog, showToast, Pagination } from "@/components/ui";
 import { Plus, Pencil, PowerOff, RefreshCw, Trash2, MapPin } from "lucide-react";
+import MultiSelect from "@/components/MultiSelect";
 
 export default function Sites() {
   const [sites, setSites] = useState<Site[]>([]);
@@ -14,7 +15,10 @@ export default function Sites() {
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivating, setDeactivating] = useState<Site | null>(null);
   const [deleting, setDeleting] = useState<Site | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [showInactive, setShowInactive] = useState(false);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 15;
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
@@ -56,20 +60,44 @@ export default function Sites() {
     catch (e: unknown) { showToast((e as { message?: string }).message ?? "Failed", "error"); setDeleting(null); }
   }
 
-  const visible = showInactive ? sites : sites.filter((s) => s.is_active);
+  const base = showInactive ? sites : sites.filter((s) => s.is_active);
+  const allVisible = statusFilter.length === 0 ? base
+    : base.filter((s) => statusFilter.includes(s.is_active ? "active" : "inactive"));
+  const visible = allVisible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
-          <MapPin size={18} className="text-[#db0b31]" /> Sites
-        </h1>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-[var(--color-fg-muted)] cursor-pointer select-none">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}
-              className="rounded border-[var(--color-border)]" />
-            Show inactive
-          </label>
+        <div>
+          <h1 className="text-lg font-semibold text-[var(--color-fg)] flex items-center gap-2">
+            <MapPin size={18} className="text-[#db0b31]" /> Sites
+          </h1>
+          <p className="text-xs text-[var(--color-fg-muted)]">{allVisible.length} records</p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 flex flex-wrap gap-3 items-center">
+        <MultiSelect
+          placeholder="All Status"
+          options={[
+            { value: "active", label: "Active" },
+            { value: "inactive", label: "Inactive" },
+          ]}
+          selected={statusFilter}
+          onChange={(v) => { setStatusFilter(v); setPage(1); }}
+        />
+        <label className="flex items-center gap-2 h-8 px-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-fg)] cursor-pointer select-none hover:bg-[var(--color-bg)] transition-colors">
+          <span className={`w-8 h-4 rounded-full transition-colors relative ${
+            showInactive ? "bg-[#db0b31]" : "bg-[var(--color-border)]"
+          }`}>
+            <span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform ${
+              showInactive ? "translate-x-4" : "translate-x-0.5"
+            }`} />
+          </span>
+          Show inactive
+          <input type="checkbox" checked={showInactive} onChange={(e) => { setShowInactive(e.target.checked); setPage(1); }} className="sr-only" />
+        </label>
+        <div className="ml-auto">
           <Button size="sm" onClick={openCreate}><Plus size={14} /> New Site</Button>
         </div>
       </div>
@@ -79,7 +107,7 @@ export default function Sites() {
 
       {!loading && !error && (
         <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-          <table className="w-full text-sm table-dense">
+          <table className="w-full text-xs table-dense">
             <thead className="bg-[var(--color-bg)] border-b border-[var(--color-border)]">
               <tr>
                 {["Name", "Status", "Actions"].map((h) => (
@@ -88,14 +116,14 @@ export default function Sites() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
-              {visible.length === 0 && <tr><td colSpan={3}><EmptyState message="No sites yet." /></td></tr>}
+              {allVisible.length === 0 && <tr><td colSpan={3}><EmptyState message="No sites yet." /></td></tr>}
               {visible.map((s) => (
                 <tr key={s.id} className="hover:bg-[var(--color-bg)]">
-                  <td className="px-3 py-2 font-medium text-[var(--color-fg)]">{s.name}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-1.5 whitespace-nowrap text-[var(--color-fg)]">{s.name}</td>
+                  <td className="px-3 py-1.5">
                     <Badge variant={s.is_active ? "success" : "muted"}>{s.is_active ? "Active" : "Inactive"}</Badge>
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-1.5">
                     <div className="flex items-center gap-2">
                       <button onClick={() => openEdit(s)}
                         className="p-1 rounded-lg text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-[var(--color-bg)]" title="Edit">
@@ -122,6 +150,11 @@ export default function Sites() {
               ))}
             </tbody>
           </table>
+          {allVisible.length > PAGE_SIZE && (
+            <div className="px-3 py-2 border-t border-[var(--color-border)]">
+              <Pagination page={page} pageSize={PAGE_SIZE} total={allVisible.length} onPage={setPage} />
+            </div>
+          )}
         </div>
       )}
 
