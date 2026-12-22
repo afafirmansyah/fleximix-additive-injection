@@ -1,9 +1,6 @@
+import { useState, useRef, useEffect } from "react";
+import { parseDate } from "@internationalized/date";
 import {
-  DateRangePickerRoot,
-  DateRangePickerTrigger,
-  DateRangePickerTriggerIndicator,
-  DateRangePickerRangeSeparator,
-  DateRangePickerPopover,
   RangeCalendarRoot,
   RangeCalendarHeader,
   RangeCalendarHeading,
@@ -14,12 +11,10 @@ import {
   RangeCalendarGridBody,
   RangeCalendarCell,
   RangeCalendarCellIndicator,
-  DateFieldRoot,
 } from "@heroui/react";
-import { DateField } from "react-aria-components";
-import { parseDate } from "@internationalized/date";
-import type { DateValue } from "@internationalized/date";
+import { Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { DateValue } from "@internationalized/date";
 
 interface DateRange {
   start: DateValue;
@@ -34,95 +29,133 @@ interface Props {
   placeholder?: string;
 }
 
-export default function DateRangePicker({ from, to, onChange, label }: Props) {
+function formatDisplay(from: string | null, to: string | null): string {
+  if (!from && !to) return "";
+  if (from && to) return `${from} – ${to}`;
+  return from ?? to ?? "";
+}
+
+export default function DateRangePicker({ from, to, onChange, label, placeholder = "Select date range…" }: Props) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const value: DateRange | null =
     from && to ? { start: parseDate(from), end: parseDate(to) } : null;
 
-  function handleChange(range: DateRange | null) {
+  // Close on outside click
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  function handleRangeChange(range: DateRange | null) {
     if (!range) {
       onChange(null, null);
     } else {
       onChange(range.start.toString(), range.end.toString());
+      // Close after both dates selected
+      setOpen(false);
     }
   }
 
+  const display = formatDisplay(from, to);
+
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" ref={containerRef}>
       {label && (
         <label className="block text-xs text-[var(--color-fg-muted)]">{label}</label>
       )}
-      <DateRangePickerRoot
-        value={value}
-        onChange={handleChange}
-        granularity="day"
-      >
-        <DateRangePickerTrigger
+      <div className="relative">
+        {/* Trigger button */}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
           className={cn(
-            "flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs cursor-pointer",
-            "bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-fg)]",
-            "hover:border-[#db0b31] focus-within:ring-2 focus-within:ring-[#db0b31]/30",
-            "transition-colors min-w-[220px]"
+            "flex items-center gap-2 h-8 px-2.5 rounded-lg border text-xs cursor-pointer",
+            "bg-[var(--color-surface)] border-[var(--color-border)]",
+            "hover:border-[#db0b31] focus:outline-none transition-colors min-w-[220px]",
+            open && "border-[#db0b31] ring-2 ring-[#db0b31]/20"
           )}
         >
-          <DateFieldRoot>
-            <DateField className="text-xs" />
-          </DateFieldRoot>
-          <DateRangePickerRangeSeparator className="text-[var(--color-fg-muted)] mx-0.5">
-            –
-          </DateRangePickerRangeSeparator>
-          <DateFieldRoot>
-            <DateField className="text-xs" />
-          </DateFieldRoot>
-          <DateRangePickerTriggerIndicator className="ml-auto text-[var(--color-fg-muted)]" />
-        </DateRangePickerTrigger>
+          <Calendar size={13} className="text-[var(--color-fg-muted)] shrink-0" />
+          <span className={cn("flex-1 text-left truncate", display ? "text-[var(--color-fg)]" : "text-[var(--color-fg-subtle)]")}>
+            {display || placeholder}
+          </span>
+          {(from || to) && (
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => { e.stopPropagation(); onChange(null, null); }}
+              onKeyDown={(e) => e.key === "Enter" && onChange(null, null)}
+              className="text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] ml-1 text-[10px] leading-none"
+              aria-label="Clear date range"
+            >
+              ✕
+            </span>
+          )}
+        </button>
 
-        <DateRangePickerPopover
-          className={cn(
-            "z-50 rounded-xl border border-[var(--color-border)] shadow-xl p-3",
-            "bg-[var(--color-surface)]"
-          )}
-        >
-          <RangeCalendarRoot>
-            <RangeCalendarHeader className="flex items-center justify-between mb-2">
-              <RangeCalendarNavButton
-                slot="previous"
-                className="p-1 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)]"
-              />
-              <RangeCalendarHeading className="text-sm font-semibold text-[var(--color-fg)]" />
-              <RangeCalendarNavButton
-                slot="next"
-                className="p-1 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)]"
-              />
-            </RangeCalendarHeader>
-            <RangeCalendarGrid>
-              <RangeCalendarGridHeader>
-                {(day) => (
-                  <RangeCalendarHeaderCell className="text-[10px] font-semibold text-[var(--color-fg-muted)] uppercase w-9 text-center pb-1">
-                    {day}
-                  </RangeCalendarHeaderCell>
-                )}
-              </RangeCalendarGridHeader>
-              <RangeCalendarGridBody>
-                {(date) => (
-                  <RangeCalendarCell
-                    date={date}
-                    className={cn(
-                      "w-9 h-9 text-xs rounded-lg flex items-center justify-center cursor-pointer",
-                      "text-[var(--color-fg)] hover:bg-[#db0b31]/10",
-                      "data-[selected]:bg-[#db0b31] data-[selected]:text-white",
-                      "data-[selection-start]:rounded-l-full data-[selection-end]:rounded-r-full",
-                      "data-[in-range]:bg-[#db0b31]/15 data-[in-range]:rounded-none",
-                      "data-[disabled]:opacity-30 data-[outside-month]:opacity-30"
-                    )}
-                  >
-                    <RangeCalendarCellIndicator />
-                  </RangeCalendarCell>
-                )}
-              </RangeCalendarGridBody>
-            </RangeCalendarGrid>
-          </RangeCalendarRoot>
-        </DateRangePickerPopover>
-      </DateRangePickerRoot>
+        {/* Calendar popover */}
+        {open && (
+          <div
+            className={cn(
+              "absolute top-full left-0 mt-1 z-50",
+              "bg-[var(--color-surface)] border border-[var(--color-border)]",
+              "rounded-xl shadow-xl p-3"
+            )}
+          >
+            <RangeCalendarRoot
+              value={value}
+              onChange={handleRangeChange}
+            >
+              <RangeCalendarHeader className="flex items-center justify-between mb-2 gap-2">
+                <RangeCalendarNavButton
+                  slot="previous"
+                  className="p-1.5 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
+                />
+                <RangeCalendarHeading className="text-sm font-semibold text-[var(--color-fg)] flex-1 text-center" />
+                <RangeCalendarNavButton
+                  slot="next"
+                  className="p-1.5 rounded-lg hover:bg-[var(--color-bg)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]"
+                />
+              </RangeCalendarHeader>
+
+              <RangeCalendarGrid className="w-full">
+                <RangeCalendarGridHeader>
+                  {(day) => (
+                    <RangeCalendarHeaderCell className="text-[10px] font-semibold text-[var(--color-fg-muted)] uppercase w-9 h-7 text-center">
+                      {day}
+                    </RangeCalendarHeaderCell>
+                  )}
+                </RangeCalendarGridHeader>
+                <RangeCalendarGridBody>
+                  {(date) => (
+                    <RangeCalendarCell
+                      date={date}
+                      className={cn(
+                        "w-9 h-9 text-xs flex items-center justify-center cursor-pointer rounded-lg",
+                        "text-[var(--color-fg)] hover:bg-[#db0b31]/10 transition-colors",
+                        "data-[selected]:bg-[#db0b31] data-[selected]:text-white data-[selected]:font-semibold",
+                        "data-[selection-start]:rounded-l-lg data-[selection-end]:rounded-r-lg",
+                        "data-[in-range]:bg-[#db0b31]/15 data-[in-range]:rounded-none",
+                        "data-[disabled]:opacity-30 data-[disabled]:cursor-not-allowed",
+                        "data-[outside-month]:opacity-30"
+                      )}
+                    >
+                      <RangeCalendarCellIndicator />
+                    </RangeCalendarCell>
+                  )}
+                </RangeCalendarGridBody>
+              </RangeCalendarGrid>
+            </RangeCalendarRoot>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
