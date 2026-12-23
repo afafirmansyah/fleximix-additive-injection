@@ -12,7 +12,7 @@ rust_decimal = { version = "1", features = ["serde-with-str"] }
 
 [package]
 name = "flexidose"
-version = "0.1.0"
+version = "0.2.0"
 description = "FlexiMix Enterprise Suite — Additive Dosing Transaction Management"
 authors = ["Hectronic India Pvt Ltd"]
 edition = "2021"
