@@ -1,0 +1,19 @@
+[package]
+name = "fleximix-keygen"
+version = "0.1.0"
+edition = "2021"
+description = "FlexiMix License Key Generator — Hectronic internal tool"
+
+[[bin]]
+name = "keygen"
+path = "src/main.rs"
+
+[dependencies]
+flexidose-core = { path = "../core" }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+egui = "0.31"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

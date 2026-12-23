@@ -47,6 +47,8 @@ pub fn run() {
                 .expect("Cannot seed default company");
             tauri::async_runtime::block_on(services::auth::seed_default_user(&pool))
                 .expect("Cannot seed default user");
+            tauri::async_runtime::block_on(services::license::seed_license(&pool))
+                .expect("Cannot seed license");
 
             app.manage(AppState {
                 pool,
@@ -116,6 +118,10 @@ pub fn run() {
             commands::backup::create_backup,
             // Audit
             commands::audit::get_audit_logs,
+            // License
+            commands::license::get_license_status,
+            commands::license::get_hardware_id,
+            commands::license::activate_license,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

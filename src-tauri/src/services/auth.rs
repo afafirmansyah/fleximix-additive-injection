@@ -8,6 +8,7 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use super::audit;
+use super::license;
 use super::time::now_ist;
 use crate::error::AppError;
 use crate::session::Session;
@@ -178,6 +179,9 @@ pub async fn login(pool: &SqlitePool, username: &str, password: &str) -> Result<
         None,
     )
     .await?;
+
+    // Block non-super_admin when license is expired
+    license::ensure_usable(pool, &role_id).await?;
 
     Ok(Session {
         user_id,

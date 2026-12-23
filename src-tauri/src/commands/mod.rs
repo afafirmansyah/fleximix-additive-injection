@@ -4,6 +4,7 @@ pub mod auth;
 pub mod backup;
 pub mod dashboard;
 pub mod import;
+pub mod license;
 pub mod master_data;
 pub mod reports;
 pub mod transactions;

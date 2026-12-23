@@ -14,6 +14,7 @@ import Devices from "@/features/master-data/Devices";
 import Users from "@/features/auth/Users";
 import AuditLogs from "@/features/backup/AuditLogs";
 import Settings from "@/features/backup/Settings";
+import LicensePage from "@/features/license/LicensePage";
 
 export const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
       { path: "users", element: <Users /> },
       { path: "audit-logs", element: <AuditLogs /> },
       { path: "settings", element: <Settings /> },
+      { path: "license", element: <LicensePage /> },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },

@@ -43,6 +43,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: "/users", label: "Users", icon: Users, show: canManageUsers },
       { to: "/audit-logs", label: "Audit Logs", icon: ClipboardList, show: canManageUsers },
       { to: "/settings", label: "Backup & Restore", icon: HardDrive, show: canSettings },
+      { to: "/license", label: "License", icon: KeyRound, show: canSettings },
     ],
   },
 ];

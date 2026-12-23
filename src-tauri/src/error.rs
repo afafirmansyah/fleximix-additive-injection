@@ -43,6 +43,14 @@ pub enum AppError {
     #[error("Conflict: {0}")]
     #[serde(rename = "CONFLICT")]
     Conflict(String),
+
+    #[error("License expired — contact Hectronic to activate")]
+    #[serde(rename = "LICENSE_EXPIRED")]
+    LicenseExpired,
+
+    #[error("Invalid license key")]
+    #[serde(rename = "LICENSE_INVALID")]
+    LicenseInvalid,
 }
 
 impl From<sqlx::Error> for AppError {

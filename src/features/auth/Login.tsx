@@ -32,6 +32,8 @@ export default function Login() {
       setError(
         e.code === "LOCKED"
           ? "Account locked after too many failed attempts. Try again later."
+          : e.code === "LICENSE_EXPIRED"
+          ? "License expired. Contact Hectronic India Pvt Ltd to activate your license."
           : (e.message ?? "Invalid username or password.")
       );
     } finally {
