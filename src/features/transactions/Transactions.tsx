@@ -319,7 +319,7 @@ export default function Transactions() {
           onChange={(vals) => setFilter((f) => ({ ...f, page: 1, bay_ids: vals.length ? vals : null }))}
         />
         <MultiSelect
-          placeholder="All Devices"
+          placeholder="All Products"
           options={devices.map((d) => ({ value: d.id, label: d.name ?? d.mac }))}
           selected={filter.device_ids ?? []}
           onChange={(vals) => setFilter((f) => ({ ...f, page: 1, device_ids: vals.length ? vals : null }))}
